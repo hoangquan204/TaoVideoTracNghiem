@@ -155,7 +155,7 @@ const getNaturalSciencePartDuration = (text, effectiveVoice, rate) => {
 
 const getNaturalScienceRevealTime = (qObj, setObj = {}, voiceSetting = '', speedSetting = 1.25) => {
   const parts = getNaturalScienceRevealParts(qObj);
-  if (parts.length === 0) return 3.5;
+  if (parts.length === 0) return 1.8;
 
   const effectiveVoice = getEffectiveVoice(voiceSetting, setObj, qObj);
   const rate = speedSetting || 1.25;
@@ -163,10 +163,10 @@ const getNaturalScienceRevealTime = (qObj, setObj = {}, voiceSetting = '', speed
 
   parts.forEach((p, idx) => {
     totalSec += getNaturalSciencePartDuration(p, effectiveVoice, rate);
-    if (idx < parts.length - 1) totalSec += 0.15;
+    if (idx < parts.length - 1) totalSec += 0.05;
   });
 
-  return Math.max(4.0, Math.min(45.0, totalSec + 0.75));
+  return Math.max(1.8, Math.min(45.0, totalSec + 0.12));
 };
 
 const getEffectiveVoice = (voiceSetting, setObj = {}, qObj = {}) => {
@@ -1478,7 +1478,7 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
                   rate,
                   delaySec: offsetSec
                 });
-                offsetSec += getNaturalSciencePartDuration(part, effectiveVoice, rate) + 0.15;
+                offsetSec += getNaturalSciencePartDuration(part, effectiveVoice, rate) + 0.05;
               });
             }
           }
@@ -9013,7 +9013,7 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
                       dest,
                       { rate, delaySec: offsetSec }
                     );
-                    offsetSec += getNaturalSciencePartDuration(part, effectiveVoice, rate) + 0.15;
+                    offsetSec += getNaturalSciencePartDuration(part, effectiveVoice, rate) + 0.05;
                   });
                 }
               }
