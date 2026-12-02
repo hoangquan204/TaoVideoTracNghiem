@@ -1364,8 +1364,8 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
         const isNaturalScienceLive = isNaturalSciencePresetOrMode(selectedMCQPreset, activeSet, activeQ);
         if (isPlayingRef.current && !isFlashcardMode && !isLingoBiBi) {
           triggerConfetti();
-          // Loại bỏ âm thanh chúc mừng (fanfare) ở dạng Ô chữ B1, Trắc nghiệm từ vựng và Khoa học tự nhiên để không đè lên giọng đọc
-          if (!isEnglishFormatLive && !isNaturalScienceLive) {
+          // Loại bỏ âm thanh chúc mừng (fanfare) ở dạng Ô chữ B1 và Trắc nghiệm từ vựng; giữ nguyên cho Khoa học tự nhiên và các dạng khác
+          if (!isEnglishFormatLive) {
             audioSynth.playSuccessFanfare(0.65);
           }
         }
@@ -8844,8 +8844,8 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
               const isFlagsOrCountryMode = (setObj?.mode === 'flags' || activeQ?.mode === 'flags' || setObj?.id === 'flags' || setObj?.mode === 'country-guess' || activeQ?.mode === 'country-guess' || setObj?.id === 'country-guess-5-clues' || selectedMCQPreset === 'flags');
               const isEnglishFormatExport = isEnglishVocabPresetOrMode(selectedMCQPreset, setObj, activeQ);
               const isNaturalScienceExport = isNaturalSciencePresetOrMode(selectedMCQPreset, setObj, activeQ);
-              // Loại bỏ âm thanh chúc mừng (fanfare) ở dạng Ô chữ B1, Trắc nghiệm từ vựng và Khoa học tự nhiên để nghe rõ giọng đọc
-              if (!isFlashcardMode && !isLingoBiBi && !isEnglishFormatExport && !isNaturalScienceExport) {
+              // Loại bỏ âm thanh chúc mừng (fanfare) ở dạng Ô chữ B1 và Trắc nghiệm từ vựng; giữ nguyên cho Khoa học tự nhiên và các dạng khác
+              if (!isFlashcardMode && !isLingoBiBi && !isEnglishFormatExport) {
                 audioSynth.playSuccessFanfare(0.65, dest);
               }
               const isImageGuessExportOnly = (
