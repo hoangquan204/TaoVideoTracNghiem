@@ -1400,9 +1400,10 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
         const currentSecond = Math.floor(timeInGuessStage);
         if (currentSecond !== lastSecondRef.current) {
           lastSecondRef.current = currentSecond;
-          if (settings.playTick && isPlayingRef.current) {
+          const isNaturalScienceTick = isNaturalSciencePresetOrMode(selectedMCQPreset, activeSet, activeQ);
+          if ((settings.playTick || isNaturalScienceTick) && isPlayingRef.current) {
             const remainingSec = Math.max(0, Math.ceil(qTiming.guessTime - timeInGuessStage));
-            audioSynth.playTickingSound(0.6, null, remainingSec <= 3);
+            audioSynth.playTickingSound(0.65, null, remainingSec <= 3);
           }
         }
       }
@@ -2892,9 +2893,9 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
 
     // 4. QUESTION CARD (Placed directly BELOW the image frame)
     const qCardX = 60;
-    const qCardY = 602;
+    const qCardY = 600;
     const qCardW = 960;
-    const qCardH = 220;
+    const qCardH = 208;
 
     ctx.save();
     ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
@@ -2919,45 +2920,91 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
     });
     ctx.restore();
 
-    // 5. COUNTDOWN TIMER BAR + SECONDS BADGE
-    const barW = 680;
-    const barH = 16;
-    const barX = 540 - barW / 2 - 45;
-    const barY = 854;
+    // 5. CIRCULAR 3-SECOND COUNTDOWN CLOCK (Đồng hồ đếm ngược 3 giây)
     const currentGuessDur = settings?.guessTime || 3.0;
     const fillPercent = stage === 'read' ? 1.0 : (stage === 'guess' ? Math.max(0, 1 - stageProgress) : 0);
-
-    ctx.save();
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
-    drawRoundRect(ctx, barX, barY, barW, barH, 8);
-    ctx.fill();
-
-    const filledW = Math.max(0, barW * fillPercent);
-    if (filledW > 0) {
-      const bGrad = ctx.createLinearGradient(barX, 0, barX + filledW, 0);
-      bGrad.addColorStop(0, '#10B981');
-      bGrad.addColorStop(1, '#38BDF8');
-      ctx.fillStyle = bGrad;
-      ctx.shadowColor = 'rgba(16, 185, 129, 0.65)';
-      ctx.shadowBlur = 10;
-      drawRoundRect(ctx, barX, barY, filledW, barH, 8);
-      ctx.fill();
-      ctx.shadowBlur = 0;
-    }
-
     const remSec = stage === 'read'
       ? Math.ceil(currentGuessDur)
-      : (stage === 'guess' ? Math.max(0, Math.ceil(currentGuessDur * (1 - stageProgress))) : 0);
-    const pillX = barX + barW + 18;
-    const pillY = barY - 11;
-    ctx.fillStyle = isReveal ? '#10B981' : (stage === 'guess' && remSec <= 1 ? '#EF4444' : '#0284C7');
-    drawRoundRect(ctx, pillX, pillY, 84, 38, 19);
+      : (stage === 'guess' ? Math.max(1, Math.ceil(currentGuessDur * (1 - stageProgress))) : 0);
+
+    const clockX = 540;
+    const clockY = 864;
+    const clockR = 38;
+    const isUrgent = stage === 'guess' && remSec <= 1;
+
+    ctx.save();
+    // Outer soft halo during countdown
+    if (stage === 'guess') {
+      const pulse = 0.5 + 0.5 * Math.sin(globalT * 10);
+      ctx.beginPath();
+      ctx.arc(clockX, clockY, clockR + 9 + pulse * 4, 0, Math.PI * 2);
+      ctx.fillStyle = isUrgent ? `rgba(239, 68, 68, ${0.18 + 0.14 * pulse})` : `rgba(56, 189, 248, ${0.16 + 0.1 * pulse})`;
+      ctx.fill();
+    }
+
+    // Clock face background
+    ctx.beginPath();
+    ctx.arc(clockX, clockY, clockR, 0, Math.PI * 2);
+    ctx.fillStyle = isReveal ? '#10B981' : 'rgba(4, 24, 38, 0.94)';
+    ctx.shadowColor = isReveal ? 'rgba(16, 185, 129, 0.6)' : 'rgba(6, 182, 212, 0.45)';
+    ctx.shadowBlur = 16;
     ctx.fill();
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = `900 22px ${FONT_FAMILY}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(isReveal ? '✓' : `${remSec}s`, pillX + 42, pillY + 20);
+    ctx.shadowBlur = 0;
+
+    if (isReveal) {
+      // Checkmark circle on reveal
+      ctx.strokeStyle = '#A7F3D0';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 6.5;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(clockX - 14, clockY + 2);
+      ctx.lineTo(clockX - 4, clockY + 12);
+      ctx.lineTo(clockX + 16, clockY - 10);
+      ctx.stroke();
+    } else {
+      // Subtle 12 clock tick marks
+      for (let t = 0; t < 12; t++) {
+        const ang = (t / 12) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(clockX + Math.cos(ang) * (clockR - 10), clockY + Math.sin(ang) * (clockR - 10));
+        ctx.lineTo(clockX + Math.cos(ang) * (clockR - 6), clockY + Math.sin(ang) * (clockR - 6));
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      // Track ring
+      ctx.beginPath();
+      ctx.arc(clockX, clockY, clockR, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+      ctx.lineWidth = 7;
+      ctx.stroke();
+
+      // Active sweep arc
+      if (fillPercent > 0) {
+        ctx.beginPath();
+        ctx.arc(clockX, clockY, clockR, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * fillPercent);
+        ctx.strokeStyle = isUrgent ? '#FF3B5C' : '#38BDF8';
+        ctx.lineWidth = 7;
+        ctx.lineCap = 'round';
+        ctx.shadowColor = isUrgent ? 'rgba(255, 59, 92, 0.7)' : 'rgba(56, 189, 248, 0.7)';
+        ctx.shadowBlur = 10;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+      }
+
+      // Countdown digit (3, 2, 1)
+      ctx.fillStyle = isUrgent ? '#FCA5A5' : '#FFFFFF';
+      ctx.font = `900 34px ${FONT_FAMILY}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(remSec), clockX, clockY + 2);
+    }
     ctx.restore();
 
     // 6. 4 ANSWER OPTIONS (A, B, C, D)
@@ -2969,9 +3016,9 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
       { key: 'D', text: safeQ.optionD || 'Đáp án D' }
     ];
 
-    const optStartY = 906;
-    const optH = 132;
-    const optGap = 20;
+    const optStartY = 922;
+    const optH = 128;
+    const optGap = 18;
     const optW = 950;
     const optX = 65;
     const keyBgColors = { A: '#10B981', B: '#0EA5E9', C: '#F59E0B', D: '#EC4899' };
@@ -8889,9 +8936,10 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
               const currentSecond = Math.floor(timeInGuessStage);
               if (currentSecond !== lastExportSec) {
                 lastExportSec = currentSecond;
-                if (settings.playTick) {
+                const isNaturalScienceTickExport = isNaturalSciencePresetOrMode(selectedMCQPreset, setObj, activeQ);
+                if (settings.playTick || isNaturalScienceTickExport) {
                   const remainingSec = Math.max(0, Math.ceil(qTiming.guessTime - timeInGuessStage));
-                  audioSynth.playTickingSound(0.6, dest, remainingSec <= 3);
+                  audioSynth.playTickingSound(0.65, dest, remainingSec <= 3);
                 }
               }
             }
