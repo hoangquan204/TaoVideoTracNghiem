@@ -86,11 +86,15 @@ export function parseMCQFile(fileContent, fileName) {
 export function parseMultiMCQFile(fileContent, fileName, currentPreset = '') {
   let sets = [];
 
-  const isVocabCefrContext = currentPreset === 'english-vocab-cefr' ||
-    fileName.includes('tu_vung') || fileName.includes('cefr') ||
-    (fileContent.includes('TỪ VỰNG') && (fileContent.includes('CEFR') || fileContent.includes('A1') || fileContent.includes('A2') || fileContent.includes('B1') || fileContent.includes('B2') || fileContent.includes('C1') || fileContent.includes('C2')));
+  const isNaturalScienceContext = currentPreset === 'khoa-hoc-tu-nhien' ||
+    fileName.includes('khoa_hoc') || fileName.includes('khoa-hoc') || fileName.includes('natural_science') ||
+    fileContent.includes('KHOA HỌC TỰ NHIÊN') || fileContent.includes('natural-science');
 
-  const isVietnamGeoContext = !isVocabCefrContext && (
+  const isVocabCefrContext = !isNaturalScienceContext && (currentPreset === 'english-vocab-cefr' ||
+    fileName.includes('tu_vung') || fileName.includes('cefr') ||
+    (fileContent.includes('TỪ VỰNG') && (fileContent.includes('CEFR') || fileContent.includes('A1') || fileContent.includes('A2') || fileContent.includes('B1') || fileContent.includes('B2') || fileContent.includes('C1') || fileContent.includes('C2'))));
+
+  const isVietnamGeoContext = !isNaturalScienceContext && !isVocabCefrContext && (
     currentPreset === 'dia-ly-van-hoa-viet-nam' ||
     fileName.includes('dia_ly') || fileName.includes('dia-ly') ||
     fileName.includes('viet_nam') || fileName.includes('viet-nam') ||
@@ -144,7 +148,7 @@ export function parseMultiMCQFile(fileContent, fileName, currentPreset = '') {
       (item.question && String(item.question).toLowerCase().includes('đoán cầu thủ')) ||
       !!(item.player || item.cau_thu));
       
-    const defaultItemMode = isVocabCefrContext ? 'english-vocab-cefr' : (isVietnamGeoContext ? 'vocab-b1-tiktok' : (isAnimalItem ? 'animal-guess' : (isFoodItem ? 'food-guess' : (isFlagsItem ? 'flags' : (isPlayerItem ? 'player-guess' : (isLandmarkItem ? 'landmark-guess' : (rawClues.length > 0 || rawCountry ? 'country-guess' : (rawWord ? 'word-guess' : 'mcq'))))))));
+    const defaultItemMode = isNaturalScienceContext ? 'natural-science' : (isVocabCefrContext ? 'english-vocab-cefr' : (isVietnamGeoContext ? 'vocab-b1-tiktok' : (isAnimalItem ? 'animal-guess' : (isFoodItem ? 'food-guess' : (isFlagsItem ? 'flags' : (isPlayerItem ? 'player-guess' : (isLandmarkItem ? 'landmark-guess' : (rawClues.length > 0 || rawCountry ? 'country-guess' : (rawWord ? 'word-guess' : 'mcq')))))))));
     const rawMode = item.mode || item.type || setMode || setObj.mode || defaultItemMode;
 
     const optA = item.optionA || item.option_a || item.dap_an_a || item.a || rawWord || (rawCountry || 'Đáp án A');
@@ -156,10 +160,10 @@ export function parseMultiMCQFile(fileContent, fileName, currentPreset = '') {
     return {
       id: item.id || `q-${idx + 1}`,
       question: item.question || item.cau_hoi || item.q || (rawMode === 'animal-guess' ? 'Đây là con gì?' : (rawMode === 'food-guess' ? 'Đây là món gì?' : (rawMode === 'flags' ? 'Đây là quốc kỳ của nước nào?' : (rawMode === 'landmark-guess' ? 'Đây là địa danh nào?' : (rawCountry ? `Đoán Quốc Gia: ${rawCountry}` : item.word || `Câu hỏi ${idx + 1}?`))))),
-      topic: item.topic || item.category || (item.level ? `TỪ VỰNG ${item.level}` : '') || setObj.topic || (isVocabCefrContext ? 'TỪ VỰNG TIẾNG ANH' : (isVietnamGeoContext ? 'ĐỊA LÝ & VĂN HÓA VN' : (rawMode === 'animal-guess' ? '🐾 ĐOÁN CON VẬT' : (rawMode === 'food-guess' ? '🍳 ĐOÁN MÓN ĂN' : (rawMode === 'flags' ? '🚩 ĐOÁN QUỐC KỲ' : (rawMode === 'landmark-guess' ? '🏛️ ĐOÁN ĐỊA DANH' : (rawMode === 'country-guess' ? '🌎 ĐOÁN QUỐC GIA' : 'TỪ VỰNG B1'))))))),
-      fromFlag: item.fromFlag || item.from_flag || item.source_flag || setObj.fromFlag || (isVocabCefrContext ? '🇻🇳' : (isVietnamGeoContext ? '🇻🇳' : (rawMode === 'animal-guess' ? '🐾' : (rawMode === 'food-guess' ? '🍳' : (rawMode === 'flags' ? '🚩' : (rawMode === 'landmark-guess' ? '🏛️' : (rawMode === 'country-guess' ? '🌎' : '🇻🇳'))))))),
-      toFlag: item.toFlag || item.to_flag || item.target_flag || setObj.toFlag || (isVocabCefrContext ? '🇬🇧' : (isVietnamGeoContext ? '🇻🇳' : (rawMode === 'animal-guess' ? '🦁' : (rawMode === 'food-guess' ? '🍽️' : (rawMode === 'flags' ? '🌏' : (rawMode === 'landmark-guess' ? '🌍' : (rawMode === 'country-guess' ? '🚩' : '🇺🇸'))))))),
-      headerTitle: item.headerTitle || item.header_title || item.subHeader || setObj.headerTitle || (isVocabCefrContext ? 'CHỌN TỪ TIẾNG ANH ĐÚNG' : (isVietnamGeoContext ? 'CHỌN ĐÁP ÁN ĐÚNG' : (rawMode === 'animal-guess' ? 'ĐÂY LÀ CON GÌ?' : (rawMode === 'food-guess' ? 'ĐÂY LÀ MÓN GÌ?' : (rawMode === 'flags' ? 'ĐÂY LÀ QUỐC KỲ CỦA NƯỚC NÀO?' : (rawMode === 'landmark-guess' ? 'ĐÂY LÀ ĐỊA DANH NÀO?' : (rawMode === 'country-guess' ? 'ĐOÁN QUỐC GIA QUA 5 GỢI Ý' : 'TỪ NÀO CÓ NGHĨA LÀ'))))))),
+      topic: item.topic || item.category || (item.level ? `TỪ VỰNG ${item.level}` : '') || setObj.topic || (isNaturalScienceContext ? 'KHOA HỌC TỰ NHIÊN' : (isVocabCefrContext ? 'TỪ VỰNG TIẾNG ANH' : (isVietnamGeoContext ? 'ĐỊA LÝ & VĂN HÓA VN' : (rawMode === 'animal-guess' ? '🐾 ĐOÁN CON VẬT' : (rawMode === 'food-guess' ? '🍳 ĐOÁN MÓN ĂN' : (rawMode === 'flags' ? '🚩 ĐOÁN QUỐC KỲ' : (rawMode === 'landmark-guess' ? '🏛️ ĐOÁN ĐỊA DANH' : (rawMode === 'country-guess' ? '🌎 ĐOÁN QUỐC GIA' : 'TỪ VỰNG B1')))))))),
+      fromFlag: item.fromFlag || item.from_flag || item.source_flag || setObj.fromFlag || (isNaturalScienceContext ? '🔬' : (isVocabCefrContext ? '🇻🇳' : (isVietnamGeoContext ? '🇻🇳' : (rawMode === 'animal-guess' ? '🐾' : (rawMode === 'food-guess' ? '🍳' : (rawMode === 'flags' ? '🚩' : (rawMode === 'landmark-guess' ? '🏛️' : (rawMode === 'country-guess' ? '🌎' : '🇻🇳')))))))),
+      toFlag: item.toFlag || item.to_flag || item.target_flag || setObj.toFlag || (isNaturalScienceContext ? '🧬' : (isVocabCefrContext ? '🇬🇧' : (isVietnamGeoContext ? '🇻🇳' : (rawMode === 'animal-guess' ? '🦁' : (rawMode === 'food-guess' ? '🍽️' : (rawMode === 'flags' ? '🌏' : (rawMode === 'landmark-guess' ? '🌍' : (rawMode === 'country-guess' ? '🚩' : '🇺🇸')))))))),
+      headerTitle: item.headerTitle || item.header_title || item.subHeader || setObj.headerTitle || (isNaturalScienceContext ? 'ĐỐ VUI KHOA HỌC TỰ NHIÊN' : (isVocabCefrContext ? 'CHỌN TỪ TIẾNG ANH ĐÚNG' : (isVietnamGeoContext ? 'CHỌN ĐÁP ÁN ĐÚNG' : (rawMode === 'animal-guess' ? 'ĐÂY LÀ CON GÌ?' : (rawMode === 'food-guess' ? 'ĐÂY LÀ MÓN GÌ?' : (rawMode === 'flags' ? 'ĐÂY LÀ QUỐC KỲ CỦA NƯỚC NÀO?' : (rawMode === 'landmark-guess' ? 'ĐÂY LÀ ĐỊA DANH NÀO?' : (rawMode === 'country-guess' ? 'ĐOÁN QUỐC GIA QUA 5 GỢI Ý' : 'TỪ NÀO CÓ NGHĨA LÀ')))))))),
       optionA: optA,
       optionB: optB,
       optionC: optC,
@@ -167,10 +171,10 @@ export function parseMultiMCQFile(fileContent, fileName, currentPreset = '') {
       correctOption: (item.correctOption || item.correct_option || item.dap_an_dung || item.correct || item.answer || item.ans || 'A').toString().toUpperCase().trim().charAt(0),
       explanation: item.explanation || item.giai_thich || item.hint || item.meaning || item.nghia || '',
       image: item.image || item.img || item.hinh_anh || item.bg || item.background || '',
-      word: isVietnamGeoContext ? '' : (rawWord || (rawMode === 'word-guess' || rawMode === 'food-guess' || rawMode === 'landmark-guess' ? rawLandmarkWord : '')),
+      word: (isVietnamGeoContext || isNaturalScienceContext) ? '' : (rawWord || (rawMode === 'word-guess' || rawMode === 'food-guess' || rawMode === 'landmark-guess' ? rawLandmarkWord : '')),
       ipa: item.ipa || item.phien_am || '',
       level: item.level || setObj.level || (isVocabCefrContext ? (item.topic?.match(/[ABC][12]/)?.[0] || 'B1') : undefined),
-      mode: isVocabCefrContext ? 'english-vocab-cefr' : (isVietnamGeoContext ? 'vocab-b1-tiktok' : rawMode),
+      mode: isNaturalScienceContext ? 'natural-science' : (isVocabCefrContext ? 'english-vocab-cefr' : (isVietnamGeoContext ? 'vocab-b1-tiktok' : rawMode)),
       country: rawCountry,
       flag: rawFlag,
       clues: (Array.isArray(rawClues) && rawClues.length > 0) ? rawClues : undefined
@@ -272,27 +276,27 @@ export function parseMultiMCQFile(fileContent, fileName, currentPreset = '') {
               const partIndex = Math.floor(i / chunkSize) + 1;
               const setName = s.name || s.title || `Bộ câu hỏi #${sIdx + 1}`;
               rawSets.push({
-                id: isVocabCefrContext ? 'english-vocab-cefr' : (isVietnamGeoContext ? 'dia-ly-van-hoa-viet-nam' : (s.id || `set-${sIdx + 1}-${partIndex}`)),
-                presetId: isVocabCefrContext ? 'english-vocab-cefr' : (isVietnamGeoContext ? 'dia-ly-van-hoa-viet-nam' : (s.presetId || setMode || '')),
+                id: isNaturalScienceContext ? 'khoa-hoc-tu-nhien' : (isVocabCefrContext ? 'english-vocab-cefr' : (isVietnamGeoContext ? 'dia-ly-van-hoa-viet-nam' : (s.id || `set-${sIdx + 1}-${partIndex}`))),
+                presetId: isNaturalScienceContext ? 'khoa-hoc-tu-nhien' : (isVocabCefrContext ? 'english-vocab-cefr' : (isVietnamGeoContext ? 'dia-ly-van-hoa-viet-nam' : (s.presetId || setMode || ''))),
                 name: formattedQuestions.length > chunkSize ? `${setName} (Phần ${partIndex})` : setName,
                 topic: s.topic || s.category || defaultSetTopic,
                 fromFlag: s.fromFlag || s.from_flag || defaultFromFlag,
                 toFlag: s.toFlag || s.to_flag || defaultToFlag,
                 headerTitle: s.headerTitle || s.header_title || defaultHeaderTitle,
-                mode: isVocabCefrContext ? 'english-vocab-cefr' : (isVietnamGeoContext ? 'vocab-b1-tiktok' : setMode),
+                mode: isNaturalScienceContext ? 'natural-science' : (isVocabCefrContext ? 'english-vocab-cefr' : (isVietnamGeoContext ? 'vocab-b1-tiktok' : setMode)),
                 questions: subQuestions
               });
             }
           } else {
             rawSets.push({
-              id: isVocabCefrContext ? 'english-vocab-cefr' : (isVietnamGeoContext ? 'dia-ly-van-hoa-viet-nam' : (s.id || `set-${sIdx + 1}`)),
-              presetId: isVocabCefrContext ? 'english-vocab-cefr' : (isVietnamGeoContext ? 'dia-ly-van-hoa-viet-nam' : (s.presetId || setMode || '')),
+              id: isNaturalScienceContext ? 'khoa-hoc-tu-nhien' : (isVocabCefrContext ? 'english-vocab-cefr' : (isVietnamGeoContext ? 'dia-ly-van-hoa-viet-nam' : (s.id || `set-${sIdx + 1}`))),
+              presetId: isNaturalScienceContext ? 'khoa-hoc-tu-nhien' : (isVocabCefrContext ? 'english-vocab-cefr' : (isVietnamGeoContext ? 'dia-ly-van-hoa-viet-nam' : (s.presetId || setMode || ''))),
               name: s.name || s.title || `Bộ câu hỏi #${sIdx + 1}`,
               topic: s.topic || s.category || defaultSetTopic,
               fromFlag: s.fromFlag || s.from_flag || defaultFromFlag,
               toFlag: s.toFlag || s.to_flag || defaultToFlag,
               headerTitle: s.headerTitle || s.header_title || defaultHeaderTitle,
-              mode: isVocabCefrContext ? 'english-vocab-cefr' : (isVietnamGeoContext ? 'vocab-b1-tiktok' : setMode),
+              mode: isNaturalScienceContext ? 'natural-science' : (isVocabCefrContext ? 'english-vocab-cefr' : (isVietnamGeoContext ? 'vocab-b1-tiktok' : setMode)),
               questions: formattedQuestions
             });
           }

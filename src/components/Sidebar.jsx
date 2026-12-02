@@ -7,6 +7,7 @@ import {
 // Icon mapping & clean short labels for each preset
 const PRESET_ICONS = {
   'dia-ly-van-hoa-viet-nam': { icon: '🇻🇳', label: 'Địa Lý & Văn Hóa VN' },
+  'khoa-hoc-tu-nhien': { icon: '🔬', label: 'Khoa Học Tự Nhiên' },
   'ca-dao-tuc-ngu': { icon: '🌾', label: 'Ca Dao Việt Nam' },
   'animal-guess': { icon: '🐾', label: 'Đoán Con Vật' },
   'food-guess': { icon: '🍳', label: 'Đoán Món Ăn' },
@@ -19,6 +20,7 @@ const PRESET_ICONS = {
 // Presets allowed in the sidebar (ordered directly without category header texts)
 const SIDEBAR_PRESET_IDS = [
   'dia-ly-van-hoa-viet-nam',
+  'khoa-hoc-tu-nhien',
   'ca-dao-tuc-ngu',
   'animal-guess',
   'food-guess',

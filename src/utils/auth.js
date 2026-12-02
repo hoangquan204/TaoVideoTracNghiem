@@ -3,7 +3,8 @@
 export function getValidAccounts() {
   const defaultAccounts = [
     { username: 'admin', password: '666424242' },
-    { username: 'hoangquocviet', password: '123456' }
+    { username: 'hoangquocviet', password: '123456' },
+    { username: 'dinhvanhuong', password: '123456' }
   ];
 
   try {

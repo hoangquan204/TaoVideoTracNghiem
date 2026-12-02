@@ -3,12 +3,14 @@ import { Menu, BookOpen, ArrowLeft, LogOut } from 'lucide-react';
 
 const PRESET_DISPLAY = {
   'dia-ly-van-hoa-viet-nam': { emoji: '🇻🇳', name: 'Địa Lý & Văn Hóa VN' },
+  'khoa-hoc-tu-nhien': { emoji: '🔬', name: 'Khoa Học Tự Nhiên' },
   'animal-guess': { emoji: '', name: 'Đoán Con Vật' },
   'food-guess': { emoji: '', name: 'Đoán Món Ăn' },
   'landmark-guess': { emoji: '', name: 'Đoán Địa Danh' },
   'flags': { emoji: '🚩', name: 'Đoán Quốc Kỳ' },
   'ca-dao-tuc-ngu': { emoji: '🌾', name: 'Ca Dao Tục Ngữ' },
   'vocab-b1-word-guess': { emoji: '🔤', name: 'Đoán Ô Chữ B1' },
+  'english-vocab-cefr': { emoji: '📖', name: 'Trắc Nghiệm Từ Vựng' },
 };
 
 export default function Header({

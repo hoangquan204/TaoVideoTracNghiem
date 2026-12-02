@@ -1,0 +1,153 @@
+[
+  {
+    "name": "🧬 Bộ 1: Sinh Học & Thế Giới Vi Sinh Vật",
+    "topic": "KHOA HỌC TỰ NHIÊN",
+    "fromFlag": "🔬",
+    "toFlag": "🧬",
+    "headerTitle": "ĐỐ VUI KHOA HỌC TỰ NHIÊN",
+    "mode": "natural-science",
+    "questions": [
+      {
+        "id": "khtn-1",
+        "question": "Bào quan nào được ví như 'nhà máy năng lượng' của tế bào nhân thực?",
+        "optionA": "Ty thể",
+        "optionB": "Lục lạp",
+        "optionC": "Ribosome",
+        "optionD": "Bộ máy Golgi",
+        "correctOption": "A",
+        "explanation": "Ty thể tạo ra phần lớn phân tử ATP cung cấp năng lượng cho mọi hoạt động sống của tế bào.",
+        "image": "https://images.unsplash.com/photo-1530026405186-ed1f139313f8?w=1200&q=80",
+        "topic": "KHOA HỌC TỰ NHIÊN",
+        "mode": "natural-science"
+      },
+      {
+        "id": "khtn-2",
+        "question": "Quá trình cây xanh sử dụng ánh sáng để tổng hợp chất hữu cơ gọi là gì?",
+        "optionA": "Hô hấp tế bào",
+        "optionB": "Quang hợp",
+        "optionC": "Thoát hơi nước",
+        "optionD": "Lên men",
+        "correctOption": "B",
+        "explanation": "Quang hợp diễn ra ở lục lạp, chuyển hóa khí cacbonic và nước thành đường glucose cùng khí oxy.",
+        "image": "https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?w=1200&q=80",
+        "topic": "KHOA HỌC TỰ NHIÊN",
+        "mode": "natural-science"
+      },
+      {
+        "id": "khtn-3",
+        "question": "Vi khuẩn khác với tế bào động vật ở đặc điểm cơ bản nào?",
+        "optionA": "Không có màng tế bào",
+        "optionB": "Không có vật chất di truyền",
+        "optionC": "Chưa có nhân hoàn chỉnh",
+        "optionD": "Không có tế bào chất",
+        "correctOption": "C",
+        "explanation": "Vi khuẩn thuộc nhóm sinh vật nhân sơ, vật chất di truyền nằm tự do trong tế bào chất chứ chưa có màng nhân bao bọc.",
+        "image": "https://images.unsplash.com/photo-1576086213369-97a306d36557?w=1200&q=80",
+        "topic": "KHOA HỌC TỰ NHIÊN",
+        "mode": "natural-science"
+      },
+      {
+        "id": "khtn-4",
+        "question": "Loại tế bào máu nào làm nhiệm vụ vận chuyển khí oxy đi khắp cơ thể?",
+        "optionA": "Bạch cầu",
+        "optionB": "Tiểu cầu",
+        "optionC": "Hồng cầu",
+        "optionD": "Huyết tương",
+        "correctOption": "C",
+        "explanation": "Hồng cầu chứa protein hemoglobin giàu sắt, giúp liên kết và vận chuyển oxy từ phổi đến các mô.",
+        "image": "https://images.unsplash.com/photo-1615461066841-6116e61058f4?w=1200&q=80",
+        "topic": "KHOA HỌC TỰ NHIÊN",
+        "mode": "natural-science"
+      },
+      {
+        "id": "khtn-5",
+        "question": "Phân tử nào mang thông tin di truyền đặc trưng của hầu hết các loài sinh vật?",
+        "optionA": "ADN",
+        "optionB": "Tinh bột",
+        "optionC": "Lipid",
+        "optionD": "Vitamin C",
+        "correctOption": "A",
+        "explanation": "ADN có cấu trúc xoắn kép gồm các nucleotit, lưu giữ và truyền đạt thông tin di truyền qua các thế hệ.",
+        "image": "https://images.unsplash.com/photo-1532187863486-abf9dbad1b69?w=1200&q=80",
+        "topic": "KHOA HỌC TỰ NHIÊN",
+        "mode": "natural-science"
+      }
+    ]
+  },
+  {
+    "name": "⚛️ Bộ 2: Vật Lý & Vũ Trụ Kỳ Thú",
+    "topic": "KHOA HỌC TỰ NHIÊN",
+    "fromFlag": "🔬",
+    "toFlag": "🪐",
+    "headerTitle": "ĐỐ VUI KHOA HỌC TỰ NHIÊN",
+    "mode": "natural-science",
+    "questions": [
+      {
+        "id": "khtn-6",
+        "question": "Ánh sáng truyền đi trong môi trường chân không với vận tốc xấp xỉ bao nhiêu?",
+        "optionA": "300 nghìn km/giây",
+        "optionB": "30 nghìn km/giây",
+        "optionC": "300 km/giờ",
+        "optionD": "3 nghìn km/giây",
+        "correctOption": "A",
+        "explanation": "Tốc độ ánh sáng trong chân không đạt gần 300 nghìn kilomet mỗi giây, là giới hạn tốc độ nhanh nhất vũ trụ.",
+        "image": "https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=1200&q=80",
+        "topic": "KHOA HỌC TỰ NHIÊN",
+        "mode": "natural-science"
+      },
+      {
+        "id": "khtn-7",
+        "question": "Hành tinh nào lớn nhất trong Hệ Mặt Trời của chúng ta?",
+        "optionA": "Sao Thổ",
+        "optionB": "Sao Mộc",
+        "optionC": "Sao Hỏa",
+        "optionD": "Trái Đất",
+        "correctOption": "B",
+        "explanation": "Sao Mộc là hành tinh khí khổng lồ với đường kính gấp hơn 11 lần Trái Đất và nổi tiếng với Vết Đỏ Lớn.",
+        "image": "https://images.unsplash.com/photo-1614732414444-096e5f1122d5?w=1200&q=80",
+        "topic": "KHOA HỌC TỰ NHIÊN",
+        "mode": "natural-science"
+      },
+      {
+        "id": "khtn-8",
+        "question": "Âm thanh KHÔNG thể truyền qua môi trường nào sau đây?",
+        "optionA": "Chất rắn",
+        "optionB": "Chất lỏng",
+        "optionC": "Chất khí",
+        "optionD": "Chân không",
+        "correctOption": "D",
+        "explanation": "Sóng âm cần có các hạt vật chất dao động để truyền đi, vì vậy trong chân không hoàn toàn yên tĩnh.",
+        "image": "https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=1200&q=80",
+        "topic": "KHOA HỌC TỰ NHIÊN",
+        "mode": "natural-science"
+      },
+      {
+        "id": "khtn-9",
+        "question": "Lực nào giữ cho các hành tinh chuyển động theo quỹ đạo quanh Mặt Trời?",
+        "optionA": "Lực ma sát",
+        "optionB": "Lực đàn hồi",
+        "optionC": "Lực hấp dẫn",
+        "optionD": "Lực đẩy Ác-si-mét",
+        "correctOption": "C",
+        "explanation": "Lực hấp dẫn giữa khối lượng khổng lồ của Mặt Trời và các hành tinh giữ chúng ổn định trên quỹ đạo.",
+        "image": "https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?w=1200&q=80",
+        "topic": "KHOA HỌC TỰ NHIÊN",
+        "mode": "natural-science"
+      },
+      {
+        "id": "khtn-10",
+        "question": "Hiện tượng cầu vồng xuất hiện sau cơn mưa là do nguyên lý quang học nào?",
+        "optionA": "Tán sắc ánh sáng",
+        "optionB": "Nhiễu xạ điện từ",
+        "optionC": "Cộng hưởng âm",
+        "optionD": "Cảm ứng từ",
+        "correctOption": "A",
+        "explanation": "Các giọt nước mưa đóng vai trò như lăng kính làm khúc xạ và tán sắc ánh sáng Mặt Trời thành 7 màu.",
+        "image": "https://images.unsplash.com/photo-1501630834273-4b5604d2ee31?w=1200&q=80",
+        "topic": "KHOA HỌC TỰ NHIÊN",
+        "mode": "natural-science"
+      }
+    ]
+  }
+]
+

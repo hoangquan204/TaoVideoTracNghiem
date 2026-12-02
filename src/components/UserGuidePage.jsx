@@ -41,6 +41,37 @@ const GUIDE_PRESETS = [
     }
   },
   {
+    id: 'khoa-hoc-tu-nhien',
+    title: 'Đố Vui Trắc Nghiệm Khoa Học Tự Nhiên',
+    badge: 'KHOA HỌC TỰ NHIÊN',
+    emoji: '🔬',
+    desc: 'Dạng video trắc nghiệm 4 đáp án chủ đề Khoa Học Tự Nhiên với khung ảnh minh họa phía trên câu hỏi và nền tế bào vi sinh vật chuyển động đẹp mắt. Đọc câu hỏi, đếm ngược 3s rồi đọc cả đáp án đúng lẫn giải thích trước khi chuyển câu.',
+    platforms: ['TikTok / Shorts 9:16', 'YouTube 16:9'],
+    sampleFile: 'mau_trac_nghiem_khoa_hoc_tu_nhien.json',
+    flow: [
+      { step: '1. Đọc câu hỏi', text: 'Hiển thị khung ảnh minh họa phía trên câu hỏi trên nền tế bào vi sinh vật chuyển động, giọng Việt đọc câu hỏi.' },
+      { step: '2. Đếm ngược 3s', text: 'Thanh tiến trình đếm ngược 3 giây cho khán giả suy nghĩ chọn đáp án A, B, C, D.' },
+      { step: '3. Đọc đáp án & Giải thích', text: 'Công bố đáp án đúng, hiển thị khung giải thích và đọc to cả đáp án lẫn giải thích rồi mới chuyển sang câu tiếp theo.' }
+    ],
+    fields: [
+      { name: 'question', type: 'String', desc: 'Nội dung câu hỏi Khoa học tự nhiên' },
+      { name: 'optionA, B, C, D', type: 'String', desc: '4 phương án trả lời' },
+      { name: 'correctOption', type: 'A | B | C | D', desc: 'Đáp án đúng' },
+      { name: 'image', type: 'URL', desc: 'Link ảnh minh họa đặt trong khung phía trên câu hỏi' },
+      { name: 'explanation', type: 'String', desc: 'Lời giải thích khoa học (sẽ được hiển thị và đọc thành tiếng khi công bố đáp án)' }
+    ],
+    jsonSample: {
+      question: "Bào quan nào được ví như 'nhà máy năng lượng' của tế bào nhân thực?",
+      optionA: "Ty thể",
+      optionB: "Lục lạp",
+      optionC: "Ribosome",
+      optionD: "Bộ máy Golgi",
+      correctOption: "A",
+      explanation: "Ty thể tạo ra phần lớn phân tử ATP cung cấp năng lượng cho mọi hoạt động sống của tế bào.",
+      image: "https://images.unsplash.com/photo-1530026405186-ed1f139313f8?w=1200&q=80"
+    }
+  },
+  {
     id: 'animal-guess',
     title: 'Nhìn Ảnh Đoán Con Vật',
     badge: 'ĐOÁN CON VẬT',
