@@ -158,22 +158,40 @@ export default defineConfig({
               langCode = 'en';
             }
 
-            const cleanQForGoogle = q.replace(/\[\[BREAK_1S\]\]/g, '   ');
-            const ttsUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(cleanQForGoogle)}&tl=${langCode}&client=tw-ob`;
-            const response = await fetch(ttsUrl, {
-              headers: {
-                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+            const cleanQForGoogle = q.replace(/\[\[BREAK_1S\]\]/g, '   ').trim();
+            const gChunks = [];
+            if (cleanQForGoogle.length <= 180) {
+              gChunks.push(cleanQForGoogle);
+            } else {
+              let cur = '';
+              for (const w of cleanQForGoogle.split(/\s+/)) {
+                if (cur && (cur.length + 1 + w.length) > 180) {
+                  gChunks.push(cur);
+                  cur = w;
+                } else {
+                  cur = cur ? `${cur} ${w}` : w;
+                }
               }
-            });
-
-            if (!response.ok) {
-              throw new Error(`TTS server responded with status ${response.status}`);
+              if (cur) gChunks.push(cur);
             }
 
-            const arrayBuffer = await response.arrayBuffer();
+            const chunkBuffers = [];
+            for (const ch of gChunks) {
+              if (!ch) continue;
+              const ttsUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(ch)}&tl=${langCode}&client=tw-ob`;
+              const response = await fetch(ttsUrl, {
+                headers: {
+                  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+                }
+              });
+              if (!response.ok) {
+                throw new Error(`TTS server responded with status ${response.status}`);
+              }
+              chunkBuffers.push(Buffer.from(await response.arrayBuffer()));
+            }
             res.setHeader('Content-Type', 'audio/mpeg');
             res.setHeader('Access-Control-Allow-Origin', '*');
-            res.end(Buffer.from(arrayBuffer));
+            res.end(Buffer.concat(chunkBuffers));
           } catch (e) {
             console.error('TTS Proxy Error:', e.message);
             res.statusCode = 500;

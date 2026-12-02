@@ -83,15 +83,38 @@ async function getEdgeTTSAudio(text, voice = 'vi-VN-HoaiMyNeural', rate = 1.0) {
   });
 }
 
-// --- Google TTS fallback ---
+// --- Google TTS fallback (tự động chia nhỏ đoạn > 180 ký tự) ---
+function splitTTSTextChunks(text, maxLen = 180) {
+  const clean = String(text || '').replace(/\[\[BREAK_1S\]\]/g, '   ').trim();
+  if (clean.length <= maxLen) return [clean];
+  const words = clean.split(/\s+/);
+  const chunks = [];
+  let cur = '';
+  for (const w of words) {
+    if (cur && (cur.length + 1 + w.length) > maxLen) {
+      chunks.push(cur);
+      cur = w;
+    } else {
+      cur = cur ? `${cur} ${w}` : w;
+    }
+  }
+  if (cur) chunks.push(cur);
+  return chunks;
+}
+
 async function getGoogleTTSAudio(text, lang = 'vi') {
-  const clean = text.replace(/\[\[BREAK_1S\]\]/g, '   ');
-  const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(clean)}&tl=${lang}&client=tw-ob`;
-  const res = await fetch(url, {
-    headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36' }
-  });
-  if (!res.ok) throw new Error(`Google TTS HTTP ${res.status}`);
-  return Buffer.from(await res.arrayBuffer());
+  const chunks = splitTTSTextChunks(text, 180);
+  const buffers = [];
+  for (const chunk of chunks) {
+    if (!chunk) continue;
+    const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(chunk)}&tl=${lang}&client=tw-ob`;
+    const res = await fetch(url, {
+      headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36' }
+    });
+    if (!res.ok) throw new Error(`Google TTS HTTP ${res.status}`);
+    buffers.push(Buffer.from(await res.arrayBuffer()));
+  }
+  return Buffer.concat(buffers);
 }
 
 // --- Vercel Handler ---

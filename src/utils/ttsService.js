@@ -5,7 +5,10 @@ export class TTSService {
   static speak(text, options = {}) {
     const voiceOrLang = options.voice || options.lang || 'vi-VN-HoaiMyNeural';
     const rate = options.rate || options.speed || 1.25;
-    return audioSynth.playSpeech(text, voiceOrLang, options.customDest || null, { rate });
+    return audioSynth.playSpeech(text, voiceOrLang, options.customDest || null, {
+      rate,
+      delaySec: options.delaySec || 0
+    });
   }
 
   static testVoice(voiceOrLang, customText, speed) {

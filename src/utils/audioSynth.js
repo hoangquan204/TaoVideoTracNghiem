@@ -419,7 +419,7 @@ class AudioSynthesizer {
       const ttsUrl = `/api/tts?q=${encodeURIComponent(text)}&tl=${cleanLang}&voice=${encodeURIComponent(voiceOrLang)}&rate=${rate}`;
       
       const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timeoutId = controller ? setTimeout(() => controller.abort(), 3500) : null;
+      const timeoutId = controller ? setTimeout(() => controller.abort(), 10000) : null;
 
       const response = await fetch(ttsUrl, controller ? { signal: controller.signal } : {});
       if (timeoutId) clearTimeout(timeoutId);
@@ -440,15 +440,15 @@ class AudioSynthesizer {
     }
   }
 
-  // Preload toàn bộ danh sách câu hỏi song song với timeout 2.5s
-  async preloadWordList(words, voiceOrLang = 'vi-VN-HoaiMyNeural', rate = 1.25) {
+  // Preload toàn bộ danh sách câu hỏi song song với timeout 10s (hỗ trợ câu/giải thích dài)
+  async preloadWordList(words, voiceOrLang = 'vi-VN-HoaiMyNeural', rate = 1.25, timeoutMs = 10000) {
     if (!words || !words.length) return;
     const tasks = words.map(w => {
       const textToPreload = w.question || w.en || w.text;
       if (!textToPreload) return Promise.resolve(false);
       return Promise.race([
         this.preloadSpeech(textToPreload, voiceOrLang, rate),
-        new Promise(resolve => setTimeout(() => resolve(false), 2500))
+        new Promise(resolve => setTimeout(() => resolve(false), timeoutMs))
       ]).catch(() => false);
     });
     await Promise.all(tasks);
@@ -481,7 +481,8 @@ class AudioSynthesizer {
 
         source.connect(gain);
         gain.connect(dest);
-        source.start(this.ctx.currentTime);
+        const startAt = this.ctx.currentTime + Math.max(0, options.delaySec || 0);
+        source.start(startAt);
       } else {
         if (!customDest) {
           console.warn(`AudioBuffer unavailable for "${text}", falling back to WebSpeech`);

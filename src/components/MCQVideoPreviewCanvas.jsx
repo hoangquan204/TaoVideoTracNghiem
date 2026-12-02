@@ -89,33 +89,84 @@ const isNaturalSciencePresetOrMode = (presetId = '', setObj = {}, qObj = {}) => 
   );
 };
 
-const getNaturalScienceRevealSpeechText = (qObj) => {
-  if (!qObj) return '';
+const splitLongSpeechText = (text, maxLen = 160) => {
+  const clean = String(text || '').trim();
+  if (!clean) return [];
+  if (clean.length <= maxLen) return [clean];
+
+  const sentences = clean.split(/(?<=[.!?;,])\s+/).filter(Boolean);
+  const chunks = [];
+  let cur = '';
+
+  for (const s of sentences) {
+    if (s.length > maxLen) {
+      if (cur) {
+        chunks.push(cur.trim());
+        cur = '';
+      }
+      const words = s.split(/\s+/);
+      let wCur = '';
+      for (const w of words) {
+        if (wCur && (wCur.length + 1 + w.length) > maxLen) {
+          chunks.push(wCur.trim());
+          wCur = w;
+        } else {
+          wCur = wCur ? `${wCur} ${w}` : w;
+        }
+      }
+      if (wCur) chunks.push(wCur.trim());
+    } else if (cur && (cur.length + 1 + s.length) > maxLen) {
+      chunks.push(cur.trim());
+      cur = s;
+    } else {
+      cur = cur ? `${cur} ${s}` : s;
+    }
+  }
+  if (cur) chunks.push(cur.trim());
+  return chunks;
+};
+
+const getNaturalScienceRevealParts = (qObj) => {
+  if (!qObj) return [];
   const correctKey = (qObj.correctOption || 'A').toUpperCase();
   const ansText = String(qObj[`option${correctKey}`] || qObj.optionA || '').trim();
   const explText = String(qObj.explanation || '').trim();
-  if (ansText && explText) {
-    return `Đáp án đúng là ${ansText}. ${explText}`;
+
+  const parts = [];
+  if (ansText) {
+    parts.push(...splitLongSpeechText(`Đáp án đúng là ${ansText}.`, 160));
   }
-  return ansText ? `Đáp án đúng là ${ansText}.` : explText;
+  if (explText) {
+    parts.push(...splitLongSpeechText(explText, 160));
+  }
+  return parts;
+};
+
+const getNaturalSciencePartDuration = (text, effectiveVoice, rate) => {
+  if (!text) return 0;
+  const cacheKey = `${text}_${effectiveVoice}_${rate}`;
+  const buffer = audioSynth.audioCache.get(cacheKey);
+  if (buffer && buffer.duration > 0) {
+    return buffer.duration;
+  }
+  const words = text.trim().split(/\s+/).filter(Boolean).length;
+  return Math.max(0.8, (words * 0.34) / (rate / 1.25) + 0.2);
 };
 
 const getNaturalScienceRevealTime = (qObj, setObj = {}, voiceSetting = '', speedSetting = 1.25) => {
-  const revealText = getNaturalScienceRevealSpeechText(qObj);
-  if (!revealText) return 3.5;
+  const parts = getNaturalScienceRevealParts(qObj);
+  if (parts.length === 0) return 3.5;
 
   const effectiveVoice = getEffectiveVoice(voiceSetting, setObj, qObj);
   const rate = speedSetting || 1.25;
-  const cacheKey = `${revealText}_${effectiveVoice}_${rate}`;
-  const buffer = audioSynth.audioCache.get(cacheKey);
+  let totalSec = 0;
 
-  if (buffer && buffer.duration > 0) {
-    return Math.max(3.0, buffer.duration + 0.65);
-  }
+  parts.forEach((p, idx) => {
+    totalSec += getNaturalSciencePartDuration(p, effectiveVoice, rate);
+    if (idx < parts.length - 1) totalSec += 0.15;
+  });
 
-  const words = revealText.trim().split(/\s+/).filter(Boolean).length;
-  const estimatedSec = (words * 0.34) / (rate / 1.25) + 0.9;
-  return Math.max(4.0, Math.min(18.0, estimatedSec));
+  return Math.max(4.0, Math.min(45.0, totalSec + 0.75));
 };
 
 const getEffectiveVoice = (voiceSetting, setObj = {}, qObj = {}) => {
@@ -545,14 +596,15 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
         audioSynth.preloadWordList(ansSpeechItems, enVoice, settings.voiceSpeed || 1.25);
       }
 
-      // Dạng video Khoa học tự nhiên: preload cả đáp án + giải thích tiếng Việt
+      // Dạng video Khoa học tự nhiên: preload cả đáp án + giải thích tiếng Việt (tách đoạn để không bị cắt/lỗi khi dài)
       const isNaturalScience = isNaturalSciencePresetOrMode(selectedMCQPreset, activeSet);
       if (isNaturalScience) {
         const revealSpeechItems = questions
-          .map(q => ({ question: getNaturalScienceRevealSpeechText(q) }))
+          .flatMap(q => getNaturalScienceRevealParts(q))
+          .map(text => ({ question: text }))
           .filter(i => !!i.question);
         const effectiveVoice = getEffectiveVoice(settings.voiceLang, activeSet);
-        audioSynth.preloadWordList(revealSpeechItems, effectiveVoice, settings.voiceSpeed || 1.25);
+        audioSynth.preloadWordList(revealSpeechItems, effectiveVoice, settings.voiceSpeed || 1.25, 12000);
       }
     }
   }, [activeSetIndex, questions, settings]);
@@ -1412,14 +1464,20 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
             }
           }
         } else if (isNaturalScienceLive) {
-          // Dạng Khoa học tự nhiên: đọc đáp án + đọc cả giải thích bằng giọng Tiếng Việt
+          // Dạng Khoa học tự nhiên: đọc đáp án + đọc cả giải thích bằng giọng Tiếng Việt (theo từng đoạn nối tiếp)
           if (isPlayingRef.current && activeQ) {
-            const revealSpeech = getNaturalScienceRevealSpeechText(activeQ);
-            if (revealSpeech) {
+            const parts = getNaturalScienceRevealParts(activeQ);
+            if (parts.length > 0) {
               const effectiveVoice = getEffectiveVoice(settings.voiceLang, activeSet, activeQ);
-              TTSService.speak(revealSpeech, {
-                voice: effectiveVoice,
-                rate: settings.voiceSpeed || 1.25
+              const rate = settings.voiceSpeed || 1.25;
+              let offsetSec = 0;
+              parts.forEach((part) => {
+                TTSService.speak(part, {
+                  voice: effectiveVoice,
+                  rate,
+                  delaySec: offsetSec
+                });
+                offsetSec += getNaturalSciencePartDuration(part, effectiveVoice, rate) + 0.15;
               });
             }
           }
@@ -8643,14 +8701,15 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
             await audioSynth.preloadWordList(ansSpeechItems, enVoice, settings.voiceSpeed || 1.25);
           }
 
-          // Dạng Khoa học tự nhiên: preload cả đáp án + giải thích tiếng Việt
+          // Dạng Khoa học tự nhiên: preload cả đáp án + giải thích tiếng Việt (tách đoạn để câu dài luôn phát đủ)
           const isNaturalScienceExportPreload = isNaturalSciencePresetOrMode(selectedMCQPreset, setObj);
           if (isNaturalScienceExportPreload) {
             const revealSpeechItems = qList
-              .map(q => ({ question: getNaturalScienceRevealSpeechText(q) }))
+              .flatMap(q => getNaturalScienceRevealParts(q))
+              .map(text => ({ question: text }))
               .filter(item => !!item.question);
             const effectiveVoice = getEffectiveVoice(settings.voiceLang, setObj) || 'vi-VN-HoaiMyNeural';
-            await audioSynth.preloadWordList(revealSpeechItems, effectiveVoice, settings.voiceSpeed || 1.25);
+            await audioSynth.preloadWordList(revealSpeechItems, effectiveVoice, settings.voiceSpeed || 1.25, 12000);
           }
           await preloadQuestionImages(qList);
         } catch (preloadErr) {
@@ -8893,16 +8952,21 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
                   );
                 }
               } else if (isNaturalScienceExport) {
-                // Dạng Khoa học tự nhiên: đọc đáp án + giải thích tiếng Việt
-                const revealSpeech = getNaturalScienceRevealSpeechText(activeQ);
-                if (revealSpeech) {
+                // Dạng Khoa học tự nhiên: đọc nối tiếp đáp án + giải thích tiếng Việt vào audio track
+                const parts = getNaturalScienceRevealParts(activeQ);
+                if (parts.length > 0) {
                   const effectiveVoice = getEffectiveVoice(settings.voiceLang, setObj, activeQ) || 'vi-VN-HoaiMyNeural';
-                  audioSynth.playSpeech(
-                    revealSpeech,
-                    effectiveVoice,
-                    dest,
-                    { rate: settings.voiceSpeed || 1.25 }
-                  );
+                  const rate = settings.voiceSpeed || 1.25;
+                  let offsetSec = 0;
+                  parts.forEach((part) => {
+                    audioSynth.playSpeech(
+                      part,
+                      effectiveVoice,
+                      dest,
+                      { rate, delaySec: offsetSec }
+                    );
+                    offsetSec += getNaturalSciencePartDuration(part, effectiveVoice, rate) + 0.15;
+                  });
                 }
               }
               // CÁC DẠNG CÒN LẠI: CHỈ ĐỌC CÂU HỎI, KHÔNG ĐỌC ĐÁP ÁN!
