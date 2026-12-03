@@ -336,24 +336,29 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
     sciBgGifRef.current = sciBgGif;
   }, [sciBgGif]);
 
-  // Animated GIF decoder & cache cho các nền Khoa Học Tự Nhiên (/nen_khtn_1/2/3.gif)
+  // Animated GIF decoder & cache cho các nền Khoa Học Tự Nhiên (/nen_khtn_1/2/3/4.gif)
   const sciGifCacheRef = useRef(new Map());
   const [sciGifVersion, setSciGifVersion] = useState(0);
+  const exportElapsedRef = useRef(null);
 
   const ensureSciGifLoaded = (targetUrl = sciBgGifRef.current) => {
     const gifUrl = targetUrl || '/nen_khtn_1.gif';
     const existing = sciGifCacheRef.current.get(gifUrl);
-    if (existing?.loaded) return Promise.resolve(existing);
+    if (existing?.loaded && existing?.frames?.length > 1) return Promise.resolve(existing);
     if (existing?.promise) return existing.promise;
 
     const p = (async () => {
       try {
         const res = await fetch(gifUrl);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const arrayBuffer = await res.arrayBuffer();
 
-        if (typeof window !== 'undefined' && 'ImageDecoder' in window && res.body) {
-          const decoder = new window.ImageDecoder({ data: res.body, type: 'image/gif' });
+        if (typeof window !== 'undefined' && 'ImageDecoder' in window) {
+          const decoder = new window.ImageDecoder({ data: arrayBuffer, type: 'image/gif' });
           await decoder.tracks.ready;
+          if (decoder.completed) {
+            await decoder.completed;
+          }
           const track = decoder.tracks.selectedTrack;
           const frameCount = track?.frameCount || 1;
           const frames = [];
@@ -2949,7 +2954,7 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
   const drawNaturalScienceCanvasFrame = (ctx, qObj, qIdx, totalQ, stage, timeInQ, stageProgress, theme, currentSet = null) => {
     const safeQ = qObj || {};
     const targetSet = currentSet || activeSet || {};
-    const globalT = performance.now() / 1000;
+    const globalT = exportElapsedRef.current !== null ? exportElapsedRef.current : (performance.now() / 1000);
     const isReveal = stage === 'reveal';
     const colorMode = naturalScienceColorModeRef.current || 'light';
     const isLight = colorMode !== 'dark';
@@ -7114,7 +7119,7 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
     const th = theme || {};
     const accent = th.accent || '#FF1E56';
     const accent2 = th.accent2 || accent;
-    const globalT = performance.now() / 1000;
+    const globalT = exportElapsedRef.current !== null ? exportElapsedRef.current : (performance.now() / 1000);
     const isReveal = stage === 'reveal';
 
     // ---------- helpers ----------
@@ -8864,6 +8869,7 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
       let recorder = null;
 
       const stopAllTracks = () => {
+        exportElapsedRef.current = null;
         try {
           if (canvasStream) {
             canvasStream.getTracks().forEach(t => t.stop());
@@ -9022,6 +9028,7 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
 
           try {
             const elapsedSec = currentExportFrame * STEP_SEC;
+            exportElapsedRef.current = elapsedSec;
             currentExportFrame++;
 
             if (elapsedSec >= setTotalTime) {
