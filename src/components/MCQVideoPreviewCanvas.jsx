@@ -4,7 +4,7 @@ import { audioSynth } from '../utils/audioSynth';
 import { TTSService } from '../utils/ttsService';
 import { THEMES } from './SettingsPanel';
 import MergeSetsModal from './MergeSetsModal';
-import { Play, Pause, RotateCcw, Download, Sparkles, Film, Zap, AlertOctagon, Smartphone, Monitor, Layers } from 'lucide-react';
+import { Play, Pause, RotateCcw, Download, Sparkles, Film, Zap, AlertOctagon, Smartphone, Monitor, Layers, Sun, Moon } from 'lucide-react';
 
 const FONT_FAMILY = '"Be Vietnam Pro", "Segoe UI", Tahoma, sans-serif';
 
@@ -317,6 +317,88 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
   const [isExporting, setIsExporting] = useState(false);
   // Chế độ định hướng video: 'portrait' (9:16 Shorts 1080x1920) hoặc 'landscape' (16:9 YouTube 1920x1080)
   const [videoOrientation, setVideoOrientation] = useState('portrait');
+  // Chế độ sáng / tối & chọn ảnh động nền cho dạng video Khoa Học Tự Nhiên
+  const [naturalScienceColorMode, setNaturalScienceColorMode] = useState('light');
+  const naturalScienceColorModeRef = useRef('light');
+  useEffect(() => {
+    naturalScienceColorModeRef.current = naturalScienceColorMode;
+  }, [naturalScienceColorMode]);
+
+  const SCI_BG_OPTIONS = [
+    { url: '/nen_khtn_1.gif', label: 'Nền 1' },
+    { url: '/nen_khtn_2.gif', label: 'Nền 2' },
+    { url: '/nen_khtn_3.gif', label: 'Nền 3' },
+    { url: '/nen_khtn_4.gif', label: 'Nền 4' }
+  ];
+  const [sciBgGif, setSciBgGif] = useState('/nen_khtn_1.gif');
+  const sciBgGifRef = useRef('/nen_khtn_1.gif');
+  useEffect(() => {
+    sciBgGifRef.current = sciBgGif;
+  }, [sciBgGif]);
+
+  // Animated GIF decoder & cache cho các nền Khoa Học Tự Nhiên (/nen_khtn_1/2/3.gif)
+  const sciGifCacheRef = useRef(new Map());
+  const [sciGifVersion, setSciGifVersion] = useState(0);
+
+  const ensureSciGifLoaded = (targetUrl = sciBgGifRef.current) => {
+    const gifUrl = targetUrl || '/nen_khtn_1.gif';
+    const existing = sciGifCacheRef.current.get(gifUrl);
+    if (existing?.loaded) return Promise.resolve(existing);
+    if (existing?.promise) return existing.promise;
+
+    const p = (async () => {
+      try {
+        const res = await fetch(gifUrl);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        if (typeof window !== 'undefined' && 'ImageDecoder' in window && res.body) {
+          const decoder = new window.ImageDecoder({ data: res.body, type: 'image/gif' });
+          await decoder.tracks.ready;
+          const track = decoder.tracks.selectedTrack;
+          const frameCount = track?.frameCount || 1;
+          const frames = [];
+          let totalDuration = 0;
+
+          for (let i = 0; i < frameCount; i++) {
+            const result = await decoder.decode({ frameIndex: i });
+            const durSec = result.image.duration ? Math.max(0.02, result.image.duration / 1e6) : 0.08;
+            const bitmap = await createImageBitmap(result.image);
+            result.image.close();
+            frames.push({ bitmap, duration: durSec });
+            totalDuration += durSec;
+          }
+
+          const entry = {
+            frames,
+            totalDuration: totalDuration || 1,
+            loaded: true,
+            promise: null
+          };
+          sciGifCacheRef.current.set(gifUrl, entry);
+          setSciGifVersion(v => v + 1);
+          return entry;
+        }
+      } catch (err) {
+        console.warn(`ImageDecoder fallback for ${gifUrl}:`, err);
+      }
+
+      // Fallback: load as standard image if ImageDecoder is unavailable
+      getLoadedImage(gifUrl);
+      const fallbackEntry = { frames: [], totalDuration: 1, loaded: true, promise: null };
+      sciGifCacheRef.current.set(gifUrl, fallbackEntry);
+      setSciGifVersion(v => v + 1);
+      return fallbackEntry;
+    })();
+
+    sciGifCacheRef.current.set(gifUrl, { frames: [], totalDuration: 1, loaded: false, promise: p });
+    return p;
+  };
+
+  useEffect(() => {
+    if (isNaturalSciencePresetOrMode(selectedMCQPreset, activeSet)) {
+      ensureSciGifLoaded(sciBgGif);
+    }
+  }, [selectedMCQPreset, activeSetIndex, sciBgGif]);
 
   // References for animation state & export cancellation
   const animFrameIdRef = useRef(null);
@@ -2610,19 +2692,68 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
     }
   };
 
-  // Animated Biological Cells & Microorganisms Background Renderer (Portrait & Landscape)
-  const drawMicroorganismBackground = (ctx, W, H, globalT) => {
-    // 1. Deep Bioluminescent Microscope Gradient
+  // Animated Biological Cells & Microorganisms Background Renderer (Portrait & Landscape, Light & Dark)
+  const drawMicroorganismBackground = (ctx, W, H, globalT, colorMode = 'light') => {
+    const isLight = colorMode !== 'dark';
+
+    // 0. Ưu tiên dùng ảnh động đang chọn (/nen_khtn_1.gif, /nen_khtn_2.gif, /nen_khtn_3.gif) làm nền cho dạng Khoa Học Tự Nhiên
+    const activeGifUrl = sciBgGifRef.current || '/nen_khtn_1.gif';
+    const gifData = sciGifCacheRef.current.get(activeGifUrl);
+    if (gifData && gifData.frames && gifData.frames.length > 0) {
+      const { frames, totalDuration } = gifData;
+      let t = ((globalT % totalDuration) + totalDuration) % totalDuration;
+      let frameBitmap = frames[0].bitmap;
+      for (let i = 0; i < frames.length; i++) {
+        if (t <= frames[i].duration) {
+          frameBitmap = frames[i].bitmap;
+          break;
+        }
+        t -= frames[i].duration;
+      }
+
+      const iw = frameBitmap.width;
+      const ih = frameBitmap.height;
+      const scale = Math.max(W / iw, H / ih);
+      const dw = iw * scale;
+      const dh = ih * scale;
+      ctx.drawImage(frameBitmap, (W - dw) / 2, (H - dh) / 2, dw, dh);
+
+      // Lớp phủ dịu nhẹ để phù hợp Light Mode (sáng) hoặc Dark Mode (tối)
+      ctx.fillStyle = isLight ? 'rgba(240, 250, 255, 0.34)' : 'rgba(4, 20, 34, 0.38)';
+      ctx.fillRect(0, 0, W, H);
+      return;
+    }
+
+    const fallbackGifImg = getLoadedImage(activeGifUrl);
+    if (fallbackGifImg && fallbackGifImg.naturalWidth > 0) {
+      const iw = fallbackGifImg.naturalWidth;
+      const ih = fallbackGifImg.naturalHeight;
+      const scale = Math.max(W / iw, H / ih);
+      const dw = iw * scale;
+      const dh = ih * scale;
+      ctx.drawImage(fallbackGifImg, (W - dw) / 2, (H - dh) / 2, dw, dh);
+      ctx.fillStyle = isLight ? 'rgba(240, 250, 255, 0.34)' : 'rgba(4, 20, 34, 0.38)';
+      ctx.fillRect(0, 0, W, H);
+      return;
+    }
+
+    // 1. Microscope Gradient (Light Mode: Bright luminous aqua-white | Dark Mode: Vivid bioluminescent teal)
     const bgGrad = ctx.createRadialGradient(W * 0.5, H * 0.45, 40, W * 0.5, H * 0.5, Math.max(W, H) * 0.85);
-    bgGrad.addColorStop(0, '#093447');
-    bgGrad.addColorStop(0.5, '#042030');
-    bgGrad.addColorStop(1, '#020F18');
+    if (isLight) {
+      bgGrad.addColorStop(0, '#F5FCFF');
+      bgGrad.addColorStop(0.52, '#DFF4FC');
+      bgGrad.addColorStop(1, '#BCE6F5');
+    } else {
+      bgGrad.addColorStop(0, '#0E4A62');
+      bgGrad.addColorStop(0.5, '#072D3F');
+      bgGrad.addColorStop(1, '#041B29');
+    }
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, W, H);
 
     // 2. Subtle Microscope Focal Rings & Optical Grid
     ctx.save();
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.05)';
+    ctx.strokeStyle = isLight ? 'rgba(2, 132, 199, 0.10)' : 'rgba(56, 189, 248, 0.08)';
     ctx.lineWidth = 2;
     [0.24, 0.42, 0.62].forEach((rRatio) => {
       ctx.beginPath();
@@ -2632,11 +2763,18 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
     ctx.restore();
 
     // 3. Soft Ambient Bioluminescent Glows
-    [
-      { x: W * 0.18, y: H * 0.22, r: 340, c: 'rgba(16, 185, 129, 0.14)' },
-      { x: W * 0.82, y: H * 0.72, r: 380, c: 'rgba(6, 182, 212, 0.14)' },
-      { x: W * 0.5, y: H * 0.45, r: 420, c: 'rgba(56, 189, 248, 0.08)' }
-    ].forEach((orb, idx) => {
+    const orbs = isLight
+      ? [
+          { x: W * 0.18, y: H * 0.22, r: 360, c: 'rgba(16, 185, 129, 0.14)' },
+          { x: W * 0.82, y: H * 0.72, r: 400, c: 'rgba(14, 165, 233, 0.14)' },
+          { x: W * 0.5, y: H * 0.45, r: 440, c: 'rgba(255, 255, 255, 0.45)' }
+        ]
+      : [
+          { x: W * 0.18, y: H * 0.22, r: 360, c: 'rgba(16, 185, 129, 0.20)' },
+          { x: W * 0.82, y: H * 0.72, r: 400, c: 'rgba(6, 182, 212, 0.20)' },
+          { x: W * 0.5, y: H * 0.45, r: 440, c: 'rgba(56, 189, 248, 0.14)' }
+        ];
+    orbs.forEach((orb, idx) => {
       const ox = orb.x + Math.sin(globalT * 0.35 + idx * 2) * 35;
       const oy = orb.y + Math.cos(globalT * 0.3 + idx * 1.7) * 35;
       const g = ctx.createRadialGradient(ox, oy, 0, ox, oy, orb.r);
@@ -2646,18 +2784,21 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
       ctx.fillRect(0, 0, W, H);
     });
 
-    // 4. Floating Micro-spores & Vesicles (Depth layer 1)
+    // 4. Floating Micro-spores & Vesicles
     for (let i = 0; i < 24; i++) {
       const seed = i * 1.73 + 0.5;
       const px = ((Math.sin(seed * 12.3) * 0.5 + 0.5) * W + globalT * (12 + (i % 5) * 4) * (i % 2 === 0 ? 1 : -1) + W * 4) % W;
       const py = ((Math.cos(seed * 7.9) * 0.5 + 0.5) * H + globalT * (10 + (i % 4) * 3) + Math.sin(globalT + seed) * 20 + H * 4) % H;
       const pr = 4 + (i % 6) * 2.5;
-      const alpha = 0.18 + 0.18 * Math.sin(globalT * 1.5 + seed);
+      const alpha = (isLight ? 0.28 : 0.24) + 0.18 * Math.sin(globalT * 1.5 + seed);
 
       ctx.save();
-      ctx.globalAlpha = Math.max(0.06, alpha);
+      ctx.globalAlpha = Math.max(0.08, alpha);
       const sg = ctx.createRadialGradient(px, py, 0, px, py, pr * 2.4);
-      sg.addColorStop(0, i % 3 === 0 ? '#6EE7B7' : (i % 3 === 1 ? '#38BDF8' : '#A7F3D0'));
+      sg.addColorStop(0, isLight
+        ? (i % 3 === 0 ? '#059669' : (i % 3 === 1 ? '#0284C7' : '#0D9488'))
+        : (i % 3 === 0 ? '#6EE7B7' : (i % 3 === 1 ? '#38BDF8' : '#A7F3D0'))
+      );
       sg.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = sg;
       ctx.beginPath();
@@ -2667,15 +2808,25 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
     }
 
     // 5. Animated Eukaryotic / Amoeba Cells (Undulating membrane + Nucleus + Organelles)
-    const cells = [
-      { bx: 0.14, by: 0.18, r: 58, vx: 14, vy: 9, hue: '16, 185, 129', phase: 0.2 },
-      { bx: 0.86, by: 0.24, r: 72, vx: -12, vy: 11, hue: '6, 182, 212', phase: 1.5 },
-      { bx: 0.22, by: 0.55, r: 64, vx: 11, vy: -13, hue: '56, 189, 248', phase: 2.8 },
-      { bx: 0.80, by: 0.62, r: 54, vx: -15, vy: -8, hue: '52, 211, 153', phase: 4.1 },
-      { bx: 0.48, by: 0.84, r: 68, vx: 9, vy: -12, hue: '34, 211, 238', phase: 5.3 },
-      { bx: 0.12, by: 0.88, r: 46, vx: 16, vy: 7, hue: '110, 231, 183', phase: 3.4 },
-      { bx: 0.90, by: 0.88, r: 52, vx: -11, vy: -10, hue: '56, 189, 248', phase: 0.9 }
-    ];
+    const cells = isLight
+      ? [
+          { bx: 0.14, by: 0.18, r: 58, vx: 14, vy: 9, hue: '5, 150, 105', phase: 0.2 },
+          { bx: 0.86, by: 0.24, r: 72, vx: -12, vy: 11, hue: '2, 132, 199', phase: 1.5 },
+          { bx: 0.22, by: 0.55, r: 64, vx: 11, vy: -13, hue: '14, 165, 233', phase: 2.8 },
+          { bx: 0.80, by: 0.62, r: 54, vx: -15, vy: -8, hue: '13, 148, 136', phase: 4.1 },
+          { bx: 0.48, by: 0.84, r: 68, vx: 9, vy: -12, hue: '6, 182, 212', phase: 5.3 },
+          { bx: 0.12, by: 0.88, r: 46, vx: 16, vy: 7, hue: '16, 185, 129', phase: 3.4 },
+          { bx: 0.90, by: 0.88, r: 52, vx: -11, vy: -10, hue: '59, 130, 246', phase: 0.9 }
+        ]
+      : [
+          { bx: 0.14, by: 0.18, r: 58, vx: 14, vy: 9, hue: '52, 211, 153', phase: 0.2 },
+          { bx: 0.86, by: 0.24, r: 72, vx: -12, vy: 11, hue: '56, 189, 248', phase: 1.5 },
+          { bx: 0.22, by: 0.55, r: 64, vx: 11, vy: -13, hue: '34, 211, 238', phase: 2.8 },
+          { bx: 0.80, by: 0.62, r: 54, vx: -15, vy: -8, hue: '110, 231, 183', phase: 4.1 },
+          { bx: 0.48, by: 0.84, r: 68, vx: 9, vy: -12, hue: '56, 189, 248', phase: 5.3 },
+          { bx: 0.12, by: 0.88, r: 46, vx: 16, vy: 7, hue: '52, 211, 153', phase: 3.4 },
+          { bx: 0.90, by: 0.88, r: 52, vx: -11, vy: -10, hue: '34, 211, 238', phase: 0.9 }
+        ];
 
     cells.forEach((cell, idx) => {
       const cx = ((cell.bx * W + globalT * cell.vx + Math.sin(globalT * 0.7 + cell.phase) * 28) % (W + 160) + (W + 160)) % (W + 160) - 80;
@@ -2702,15 +2853,15 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
       ctx.closePath();
 
       const cellGrad = ctx.createRadialGradient(0, 0, baseR * 0.15, 0, 0, baseR * 1.1);
-      cellGrad.addColorStop(0, `rgba(${cell.hue}, 0.10)`);
-      cellGrad.addColorStop(0.7, `rgba(${cell.hue}, 0.18)`);
-      cellGrad.addColorStop(1, `rgba(${cell.hue}, 0.34)`);
+      cellGrad.addColorStop(0, `rgba(${cell.hue}, ${isLight ? 0.08 : 0.14})`);
+      cellGrad.addColorStop(0.7, `rgba(${cell.hue}, ${isLight ? 0.15 : 0.22})`);
+      cellGrad.addColorStop(1, `rgba(${cell.hue}, ${isLight ? 0.28 : 0.38})`);
       ctx.fillStyle = cellGrad;
       ctx.fill();
 
-      ctx.lineWidth = 2.2;
-      ctx.strokeStyle = `rgba(${cell.hue}, 0.55)`;
-      ctx.shadowColor = `rgba(${cell.hue}, 0.45)`;
+      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = `rgba(${cell.hue}, ${isLight ? 0.48 : 0.62})`;
+      ctx.shadowColor = `rgba(${cell.hue}, ${isLight ? 0.25 : 0.48})`;
       ctx.shadowBlur = 14;
       ctx.stroke();
       ctx.shadowBlur = 0;
@@ -2720,10 +2871,10 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
       const nucY = Math.cos(globalT * 0.8 + cell.phase) * (baseR * 0.14);
       ctx.beginPath();
       ctx.arc(nucX, nucY, baseR * 0.30, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(${cell.hue}, 0.32)`;
+      ctx.fillStyle = `rgba(${cell.hue}, ${isLight ? 0.28 : 0.36})`;
       ctx.fill();
       ctx.lineWidth = 1.5;
-      ctx.strokeStyle = `rgba(255, 255, 255, 0.35)`;
+      ctx.strokeStyle = isLight ? `rgba(255, 255, 255, 0.65)` : `rgba(255, 255, 255, 0.42)`;
       ctx.stroke();
 
       // Organelles / Vacuoles
@@ -2732,7 +2883,7 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
         const od = baseR * 0.56;
         ctx.beginPath();
         ctx.arc(Math.cos(oa) * od, Math.sin(oa) * od, baseR * 0.08, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(255, 255, 255, 0.28)`;
+        ctx.fillStyle = isLight ? `rgba(${cell.hue}, 0.42)` : `rgba(255, 255, 255, 0.35)`;
         ctx.fill();
       }
 
@@ -2740,12 +2891,19 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
     });
 
     // 6. Animated Rod-shaped Bacteria (Bacilli) with Flagella
-    const bacilli = [
-      { bx: 0.35, by: 0.12, len: 46, r: 11, vx: 18, vy: 10, ang: 0.5, hue: '52, 211, 153' },
-      { bx: 0.72, by: 0.42, len: 52, r: 12, vx: -16, vy: 14, ang: 2.1, hue: '56, 189, 248' },
-      { bx: 0.25, by: 0.76, len: 44, r: 10, vx: 15, vy: -14, ang: 1.2, hue: '16, 185, 129' },
-      { bx: 0.62, by: 0.90, len: 48, r: 11, vx: -14, vy: -11, ang: 2.8, hue: '34, 211, 238' }
-    ];
+    const bacilli = isLight
+      ? [
+          { bx: 0.35, by: 0.12, len: 46, r: 11, vx: 18, vy: 10, ang: 0.5, hue: '5, 150, 105' },
+          { bx: 0.72, by: 0.42, len: 52, r: 12, vx: -16, vy: 14, ang: 2.1, hue: '2, 132, 199' },
+          { bx: 0.25, by: 0.76, len: 44, r: 10, vx: 15, vy: -14, ang: 1.2, hue: '13, 148, 136' },
+          { bx: 0.62, by: 0.90, len: 48, r: 11, vx: -14, vy: -11, ang: 2.8, hue: '14, 165, 233' }
+        ]
+      : [
+          { bx: 0.35, by: 0.12, len: 46, r: 11, vx: 18, vy: 10, ang: 0.5, hue: '52, 211, 153' },
+          { bx: 0.72, by: 0.42, len: 52, r: 12, vx: -16, vy: 14, ang: 2.1, hue: '56, 189, 248' },
+          { bx: 0.25, by: 0.76, len: 44, r: 10, vx: 15, vy: -14, ang: 1.2, hue: '110, 231, 183' },
+          { bx: 0.62, by: 0.90, len: 48, r: 11, vx: -14, vy: -11, ang: 2.8, hue: '34, 211, 238' }
+        ];
 
     bacilli.forEach((b, idx) => {
       const cx = ((b.bx * W + globalT * b.vx) % (W + 120) + (W + 120)) % (W + 120) - 60;
@@ -2763,20 +2921,20 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
         const fy = Math.sin(globalT * 6 - t * 0.8 + idx) * 5;
         ctx.lineTo(fx, fy);
       }
-      ctx.strokeStyle = `rgba(${b.hue}, 0.42)`;
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = `rgba(${b.hue}, ${isLight ? 0.52 : 0.48})`;
+      ctx.lineWidth = 2.2;
       ctx.stroke();
 
       // Capsule body
       drawRoundRect(ctx, -b.len / 2, -b.r, b.len, b.r * 2, b.r);
-      ctx.fillStyle = `rgba(${b.hue}, 0.22)`;
+      ctx.fillStyle = `rgba(${b.hue}, ${isLight ? 0.18 : 0.24})`;
       ctx.fill();
-      ctx.strokeStyle = `rgba(${b.hue}, 0.65)`;
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = `rgba(${b.hue}, ${isLight ? 0.65 : 0.72})`;
+      ctx.lineWidth = 2.2;
       ctx.stroke();
 
       // Internal granules
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.fillStyle = isLight ? `rgba(${b.hue}, 0.55)` : 'rgba(255, 255, 255, 0.42)';
       ctx.beginPath();
       ctx.arc(-b.len * 0.18, 0, b.r * 0.35, 0, Math.PI * 2);
       ctx.arc(b.len * 0.18, 0, b.r * 0.3, 0, Math.PI * 2);
@@ -2787,15 +2945,17 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
   };
 
   // Dedicated Portrait Canvas Renderer for Natural Science Quiz (1080x1920)
-  // Layout: Microorganism Animated BG | Image Frame ABOVE Question | Question | Countdown | 4 Options | Explanation on Reveal
+  // Layout: Microorganism Animated BG (Light/Dark) | Image Frame ABOVE Question | Question | 3s Clock | 4 Options | Explanation on Reveal
   const drawNaturalScienceCanvasFrame = (ctx, qObj, qIdx, totalQ, stage, timeInQ, stageProgress, theme, currentSet = null) => {
     const safeQ = qObj || {};
     const targetSet = currentSet || activeSet || {};
     const globalT = performance.now() / 1000;
     const isReveal = stage === 'reveal';
+    const colorMode = naturalScienceColorModeRef.current || 'light';
+    const isLight = colorMode !== 'dark';
 
     // 1. Animated Microorganism / Cell Background
-    drawMicroorganismBackground(ctx, 1080, 1920, globalT);
+    drawMicroorganismBackground(ctx, 1080, 1920, globalT, colorMode);
 
     // 2. Top Header Bar (Topic Badge + Question Counter)
     const topicText = String(safeQ.topic || targetSet.topic || 'KHOA HỌC TỰ NHIÊN').toUpperCase();
@@ -2807,13 +2967,13 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
     badgeGrad.addColorStop(0, '#059669');
     badgeGrad.addColorStop(1, '#0284C7');
     ctx.fillStyle = badgeGrad;
-    ctx.shadowColor = 'rgba(16, 185, 129, 0.45)';
+    ctx.shadowColor = isLight ? 'rgba(2, 132, 199, 0.25)' : 'rgba(16, 185, 129, 0.45)';
     ctx.shadowBlur = 18;
     drawRoundRect(ctx, 50, 56, badgeW, 74, 37);
     ctx.fill();
     ctx.shadowBlur = 0;
 
-    ctx.strokeStyle = 'rgba(167, 243, 208, 0.55)';
+    ctx.strokeStyle = isLight ? 'rgba(255, 255, 255, 0.7)' : 'rgba(167, 243, 208, 0.55)';
     ctx.lineWidth = 2.5;
     ctx.stroke();
 
@@ -2828,13 +2988,16 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
     const countText = `CÂU ${qIdx + 1}/${totalQ}`;
     ctx.font = `900 32px ${FONT_FAMILY}`;
     const countW = ctx.measureText(countText).width + 52;
-    ctx.fillStyle = 'rgba(6, 30, 46, 0.85)';
+    ctx.fillStyle = isLight ? 'rgba(255, 255, 255, 0.92)' : 'rgba(6, 30, 46, 0.85)';
+    ctx.shadowColor = isLight ? 'rgba(15, 23, 42, 0.10)' : 'transparent';
+    ctx.shadowBlur = 12;
     drawRoundRect(ctx, 1030 - countW, 56, countW, 74, 37);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = isLight ? 'rgba(14, 165, 233, 0.45)' : 'rgba(56, 189, 248, 0.55)';
     ctx.lineWidth = 2.5;
     ctx.stroke();
-    ctx.fillStyle = '#6EE7B7';
+    ctx.fillStyle = isLight ? '#0369A1' : '#6EE7B7';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(countText, 1030 - countW / 2, 94);
@@ -2847,15 +3010,17 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
     const imgFrameH = 420;
 
     ctx.save();
-    ctx.shadowColor = isReveal ? 'rgba(16, 185, 129, 0.5)' : 'rgba(6, 182, 212, 0.35)';
+    ctx.shadowColor = isReveal
+      ? 'rgba(16, 185, 129, 0.45)'
+      : (isLight ? 'rgba(2, 132, 199, 0.18)' : 'rgba(6, 182, 212, 0.35)');
     ctx.shadowBlur = 28;
-    ctx.fillStyle = 'rgba(4, 24, 38, 0.9)';
+    ctx.fillStyle = isLight ? 'rgba(255, 255, 255, 0.95)' : 'rgba(4, 24, 38, 0.9)';
     drawRoundRect(ctx, imgFrameX, imgFrameY, imgFrameW, imgFrameH, 28);
     ctx.fill();
     ctx.shadowBlur = 0;
 
     const frameBorderGrad = ctx.createLinearGradient(imgFrameX, imgFrameY, imgFrameX + imgFrameW, imgFrameY + imgFrameH);
-    frameBorderGrad.addColorStop(0, isReveal ? '#10B981' : '#38BDF8');
+    frameBorderGrad.addColorStop(0, isReveal ? '#10B981' : (isLight ? '#0EA5E9' : '#38BDF8'));
     frameBorderGrad.addColorStop(1, isReveal ? '#34D399' : '#10B981');
     ctx.lineWidth = 4.5;
     ctx.strokeStyle = frameBorderGrad;
@@ -2876,15 +3041,15 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
       ctx.restore();
     } else {
       ctx.save();
-      ctx.fillStyle = 'rgba(14, 116, 144, 0.25)';
+      ctx.fillStyle = isLight ? 'rgba(224, 242, 254, 0.65)' : 'rgba(14, 116, 144, 0.25)';
       drawRoundRect(ctx, imgFrameX + imgPad, imgFrameY + imgPad, imgFrameW - imgPad * 2, imgFrameH - imgPad * 2, 20);
       ctx.fill();
-      ctx.fillStyle = '#6EE7B7';
+      ctx.fillStyle = isLight ? '#0284C7' : '#6EE7B7';
       ctx.font = '80px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('🔬🧬', 540, imgFrameY + imgFrameH / 2 - 22);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+      ctx.fillStyle = isLight ? '#0F172A' : 'rgba(255, 255, 255, 0.8)';
       ctx.font = `700 28px ${FONT_FAMILY}`;
       ctx.fillText('Hình ảnh minh họa Khoa học Tự nhiên', 540, imgFrameY + imgFrameH / 2 + 48);
       ctx.restore();
@@ -2898,25 +3063,26 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
     const qCardH = 208;
 
     ctx.save();
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+    ctx.shadowColor = isLight ? 'rgba(15, 23, 42, 0.10)' : 'rgba(0, 0, 0, 0.45)';
     ctx.shadowBlur = 22;
-    ctx.fillStyle = 'rgba(5, 25, 40, 0.86)';
+    ctx.fillStyle = isLight ? 'rgba(255, 255, 255, 0.94)' : 'rgba(5, 28, 44, 0.86)';
     drawRoundRect(ctx, qCardX, qCardY, qCardW, qCardH, 26);
     ctx.fill();
     ctx.shadowBlur = 0;
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+    ctx.strokeStyle = isLight ? 'rgba(14, 165, 233, 0.40)' : 'rgba(56, 189, 248, 0.45)';
     ctx.lineWidth = 3;
     ctx.stroke();
 
     const qText = String(safeQ.question || 'Câu hỏi Khoa học Tự nhiên?').trim();
-    ctx.fillStyle = '#FFFFFF';
+    const qTextColor = isLight ? '#0F172A' : '#FFFFFF';
+    ctx.fillStyle = qTextColor;
     drawWrappedText(ctx, qText, 540, qCardY + qCardH / 2, qCardW - 72, 42, '900', FONT_FAMILY, 4, {
       minY: qCardY + 18,
       maxHeight: qCardH - 36,
       minFontSize: 26,
-      textColor: '#FFFFFF',
+      textColor: qTextColor,
       noStroke: true,
-      shadowColor: 'rgba(0, 0, 0, 0.45)'
+      shadowColor: isLight ? 'rgba(255, 255, 255, 0)' : 'rgba(0, 0, 0, 0.45)'
     });
     ctx.restore();
 
@@ -2933,26 +3099,23 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
     const isUrgent = stage === 'guess' && remSec <= 1;
 
     ctx.save();
-    // Outer soft halo during countdown
     if (stage === 'guess') {
       const pulse = 0.5 + 0.5 * Math.sin(globalT * 10);
       ctx.beginPath();
       ctx.arc(clockX, clockY, clockR + 9 + pulse * 4, 0, Math.PI * 2);
-      ctx.fillStyle = isUrgent ? `rgba(239, 68, 68, ${0.18 + 0.14 * pulse})` : `rgba(56, 189, 248, ${0.16 + 0.1 * pulse})`;
+      ctx.fillStyle = isUrgent ? `rgba(239, 68, 68, ${0.18 + 0.14 * pulse})` : `rgba(14, 165, 233, ${0.18 + 0.1 * pulse})`;
       ctx.fill();
     }
 
-    // Clock face background
     ctx.beginPath();
     ctx.arc(clockX, clockY, clockR, 0, Math.PI * 2);
-    ctx.fillStyle = isReveal ? '#10B981' : 'rgba(4, 24, 38, 0.94)';
-    ctx.shadowColor = isReveal ? 'rgba(16, 185, 129, 0.6)' : 'rgba(6, 182, 212, 0.45)';
+    ctx.fillStyle = isReveal ? '#10B981' : (isLight ? 'rgba(255, 255, 255, 0.96)' : 'rgba(6, 30, 46, 0.94)');
+    ctx.shadowColor = isReveal ? 'rgba(16, 185, 129, 0.5)' : (isLight ? 'rgba(15, 23, 42, 0.15)' : 'rgba(6, 182, 212, 0.45)');
     ctx.shadowBlur = 16;
     ctx.fill();
     ctx.shadowBlur = 0;
 
     if (isReveal) {
-      // Checkmark circle on reveal
       ctx.strokeStyle = '#A7F3D0';
       ctx.lineWidth = 4;
       ctx.stroke();
@@ -2967,39 +3130,35 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
       ctx.lineTo(clockX + 16, clockY - 10);
       ctx.stroke();
     } else {
-      // Subtle 12 clock tick marks
       for (let t = 0; t < 12; t++) {
         const ang = (t / 12) * Math.PI * 2;
         ctx.beginPath();
         ctx.moveTo(clockX + Math.cos(ang) * (clockR - 10), clockY + Math.sin(ang) * (clockR - 10));
         ctx.lineTo(clockX + Math.cos(ang) * (clockR - 6), clockY + Math.sin(ang) * (clockR - 6));
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+        ctx.strokeStyle = isLight ? 'rgba(15, 23, 42, 0.25)' : 'rgba(255, 255, 255, 0.28)';
         ctx.lineWidth = 2;
         ctx.stroke();
       }
 
-      // Track ring
       ctx.beginPath();
       ctx.arc(clockX, clockY, clockR, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+      ctx.strokeStyle = isLight ? 'rgba(15, 23, 42, 0.12)' : 'rgba(255, 255, 255, 0.2)';
       ctx.lineWidth = 7;
       ctx.stroke();
 
-      // Active sweep arc
       if (fillPercent > 0) {
         ctx.beginPath();
         ctx.arc(clockX, clockY, clockR, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * fillPercent);
-        ctx.strokeStyle = isUrgent ? '#FF3B5C' : '#38BDF8';
+        ctx.strokeStyle = isUrgent ? '#EF4444' : (isLight ? '#0284C7' : '#38BDF8');
         ctx.lineWidth = 7;
         ctx.lineCap = 'round';
-        ctx.shadowColor = isUrgent ? 'rgba(255, 59, 92, 0.7)' : 'rgba(56, 189, 248, 0.7)';
+        ctx.shadowColor = isUrgent ? 'rgba(239, 68, 68, 0.55)' : 'rgba(14, 165, 233, 0.55)';
         ctx.shadowBlur = 10;
         ctx.stroke();
         ctx.shadowBlur = 0;
       }
 
-      // Countdown digit (3, 2, 1)
-      ctx.fillStyle = isUrgent ? '#FCA5A5' : '#FFFFFF';
+      ctx.fillStyle = isUrgent ? '#DC2626' : (isLight ? '#0F172A' : '#FFFFFF');
       ctx.font = `900 34px ${FONT_FAMILY}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -3039,8 +3198,8 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
           cGrad.addColorStop(0, '#059669');
           cGrad.addColorStop(1, '#10B981');
           ctx.fillStyle = cGrad;
-          ctx.shadowColor = 'rgba(16, 185, 129, 0.7)';
-          ctx.shadowBlur = 24;
+          ctx.shadowColor = 'rgba(16, 185, 129, 0.55)';
+          ctx.shadowBlur = 22;
           drawRoundRect(ctx, optX, oy, optW, optH, 24);
           ctx.fill();
           ctx.shadowBlur = 0;
@@ -3049,22 +3208,22 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
           ctx.lineWidth = 4;
           ctx.stroke();
         } else {
-          ctx.globalAlpha = 0.45;
-          ctx.fillStyle = 'rgba(8, 28, 44, 0.85)';
+          ctx.globalAlpha = isLight ? 0.55 : 0.45;
+          ctx.fillStyle = isLight ? 'rgba(255, 255, 255, 0.85)' : 'rgba(8, 28, 44, 0.85)';
           drawRoundRect(ctx, optX, oy, optW, optH, 24);
           ctx.fill();
-          ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+          ctx.strokeStyle = isLight ? 'rgba(148, 163, 184, 0.35)' : 'rgba(255, 255, 255, 0.14)';
           ctx.lineWidth = 2;
           ctx.stroke();
         }
       } else {
-        ctx.fillStyle = 'rgba(8, 32, 50, 0.88)';
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+        ctx.fillStyle = isLight ? 'rgba(255, 255, 255, 0.94)' : 'rgba(8, 34, 52, 0.88)';
+        ctx.shadowColor = isLight ? 'rgba(15, 23, 42, 0.08)' : 'rgba(0, 0, 0, 0.35)';
         ctx.shadowBlur = 14;
         drawRoundRect(ctx, optX, oy, optW, optH, 24);
         ctx.fill();
         ctx.shadowBlur = 0;
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.32)';
+        ctx.strokeStyle = isLight ? 'rgba(14, 165, 233, 0.32)' : 'rgba(56, 189, 248, 0.32)';
         ctx.lineWidth = 2.5;
         ctx.stroke();
       }
@@ -3084,7 +3243,10 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
       ctx.fillText(opt.key, badgeCenterX, badgeCenterY + 2);
 
       // Option Text
-      ctx.fillStyle = '#FFFFFF';
+      const optTextColor = isReveal
+        ? (isCorrect ? '#FFFFFF' : (isLight ? '#475569' : '#E2E8F0'))
+        : (isLight ? '#0F172A' : '#FFFFFF');
+      ctx.fillStyle = optTextColor;
       ctx.textAlign = 'left';
       const optFont = opt.text.length > 34 ? 30 : (opt.text.length > 24 ? 34 : 38);
       ctx.font = `800 ${optFont}px ${FONT_FAMILY}`;
@@ -3093,9 +3255,9 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
         minY: oy + 12,
         maxHeight: optH - 24,
         minFontSize: 22,
-        textColor: '#FFFFFF',
+        textColor: optTextColor,
         noStroke: true,
-        shadowColor: 'rgba(0, 0, 0, 0.4)'
+        shadowColor: (isLight && !(isReveal && isCorrect)) ? 'rgba(255, 255, 255, 0)' : 'rgba(0, 0, 0, 0.35)'
       });
 
       // Checkmark for correct answer on reveal
@@ -3121,33 +3283,34 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
 
         ctx.save();
         ctx.globalAlpha = slideIn;
-        ctx.shadowColor = 'rgba(16, 185, 129, 0.35)';
+        ctx.shadowColor = isLight ? 'rgba(16, 185, 129, 0.22)' : 'rgba(16, 185, 129, 0.35)';
         ctx.shadowBlur = 24;
-        ctx.fillStyle = 'rgba(4, 34, 48, 0.94)';
+        ctx.fillStyle = isLight ? 'rgba(236, 253, 245, 0.96)' : 'rgba(4, 34, 48, 0.94)';
         drawRoundRect(ctx, explX, explY, explW, explH, 26);
         ctx.fill();
         ctx.shadowBlur = 0;
-        ctx.strokeStyle = '#34D399';
+        ctx.strokeStyle = isLight ? '#10B981' : '#34D399';
         ctx.lineWidth = 3.5;
         ctx.stroke();
 
         // Title tag
-        ctx.fillStyle = '#34D399';
+        ctx.fillStyle = isLight ? '#047857' : '#34D399';
         ctx.font = `900 28px ${FONT_FAMILY}`;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
         ctx.fillText('💡 GIẢI THÍCH KHOA HỌC:', explX + 34, explY + 46);
 
         // Explanation Body
-        ctx.fillStyle = '#F0FDF4';
+        const explBodyColor = isLight ? '#064E3B' : '#F0FDF4';
+        ctx.fillStyle = explBodyColor;
         drawWrappedText(ctx, explText, explX + 34, explY + 168, explW - 68, 30, '700', FONT_FAMILY, 4, {
           align: 'left',
           minY: explY + 78,
           maxHeight: explH - 96,
           minFontSize: 21,
-          textColor: '#F0FDF4',
+          textColor: explBodyColor,
           noStroke: true,
-          shadowColor: 'rgba(0, 0, 0, 0.35)'
+          shadowColor: isLight ? 'rgba(255, 255, 255, 0)' : 'rgba(0, 0, 0, 0.35)'
         });
         ctx.restore();
       }
@@ -7105,10 +7268,12 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
     ctx.clearRect(0, 0, W, H);
 
     // 1. NỀN GRADIENT, TẾ BÀO VI SINH VẬT (KHOA HỌC TỰ NHIÊN) HOẶC ẢNH PHONG CẢNH CHO VIETNAM GEO
+    const sciColorMode = naturalScienceColorModeRef.current || 'light';
+    const isSciLight = isNaturalScience && sciColorMode !== 'dark';
     const bgUrl = q.image || q.bg || q.background;
     const bgImg = bgUrl ? getLoadedImage(bgUrl) : null;
     if (isNaturalScience) {
-      drawMicroorganismBackground(ctx, W, H, globalT);
+      drawMicroorganismBackground(ctx, W, H, globalT, sciColorMode);
     } else if (isVietnamGeo && bgImg) {
       const zoom = settings?.imageMotion ? 1 + Math.min(1, timeInQ / 15) * 0.05 : 1;
       drawImageCover(bgImg, 0, 0, W, H, zoom);
@@ -7724,14 +7889,14 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
         const imgY = contentY;
         const imgH = showSciExpl ? Math.floor(contentH * 0.58) : contentH;
         ctx.save();
-        ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 30;
-        ctx.fillStyle = isNaturalScience ? 'rgba(4, 24, 38, 0.9)' : (th.cardBg || '#1a1a2e');
+        ctx.shadowColor = isSciLight ? 'rgba(15, 23, 42, 0.14)' : 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 30;
+        ctx.fillStyle = isNaturalScience ? (isSciLight ? 'rgba(255, 255, 255, 0.95)' : 'rgba(4, 24, 38, 0.9)') : (th.cardBg || '#1a1a2e');
         drawRoundRect(ctx, imgX, imgY, imgW, imgH, 28);
         ctx.fill();
         ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
         if (isReveal) { ctx.shadowColor = 'rgba(34,197,94,0.8)'; ctx.shadowBlur = 28; }
         ctx.lineWidth = 5;
-        ctx.strokeStyle = isReveal ? '#22C55E' : (isNaturalScience ? '#38BDF8' : accent);
+        ctx.strokeStyle = isReveal ? '#22C55E' : (isNaturalScience ? (isSciLight ? '#0EA5E9' : '#38BDF8') : accent);
         ctx.stroke();
         ctx.restore();
 
@@ -7809,20 +7974,20 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
           const explH = contentH - imgH - 22;
           ctx.save();
           ctx.globalAlpha = pr;
-          ctx.fillStyle = 'rgba(4, 34, 48, 0.94)';
+          ctx.fillStyle = isSciLight ? 'rgba(236, 253, 245, 0.96)' : 'rgba(4, 34, 48, 0.94)';
           drawRoundRect(ctx, imgX, explY, imgW, explH, 24);
           ctx.fill();
-          ctx.strokeStyle = '#34D399';
+          ctx.strokeStyle = isSciLight ? '#10B981' : '#34D399';
           ctx.lineWidth = 3.5;
           ctx.stroke();
 
-          ctx.fillStyle = '#34D399';
+          ctx.fillStyle = isSciLight ? '#047857' : '#34D399';
           ctx.font = `900 26px ${FONT_FAMILY}`;
           ctx.textAlign = 'left';
           ctx.textBaseline = 'middle';
           ctx.fillText('💡 GIẢI THÍCH KHOA HỌC:', imgX + 28, explY + 38);
 
-          ctx.fillStyle = '#F0FDF4';
+          ctx.fillStyle = isSciLight ? '#064E3B' : '#F0FDF4';
           const sciExpFit = fitWrapped(q.explanation, imgW - 56, 28, 20, 4, '700');
           ctx.font = `700 ${sciExpFit.size}px ${FONT_FAMILY}`;
           drawCenteredLines(sciExpFit.lines, imgX + 28, explY + 62 + (explH - 72) / 2, sciExpFit.size, 'left');
@@ -7833,12 +7998,12 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
       // --- Thẻ câu hỏi ---
       const qCardH = contentH * 0.34;
       ctx.save();
-      ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 20;
-      ctx.fillStyle = 'rgba(0,0,0,0.5)';
+      ctx.shadowColor = isSciLight ? 'rgba(15, 23, 42, 0.12)' : 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 20;
+      ctx.fillStyle = isSciLight ? 'rgba(255, 255, 255, 0.94)' : 'rgba(0,0,0,0.5)';
       drawRoundRect(ctx, rightX, contentY, rightW, qCardH, 24);
       ctx.fill();
       ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
-      ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.strokeStyle = isSciLight ? 'rgba(14, 165, 233, 0.4)' : 'rgba(255,255,255,0.14)'; ctx.lineWidth = isSciLight ? 3 : 2; ctx.stroke();
       ctx.restore();
 
       const questionRaw = q.question ||
@@ -7848,7 +8013,7 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
         ? `Từ nào có nghĩa là: “${questionRaw.replace(/^[“"']+|[”"']+$|\?+$/g, '')}”?`
         : questionRaw;
       const qFit = fitWrapped(questionDisplay, rightW - 80, hasImage ? 50 : 64, 28, 3, '900');
-      ctx.fillStyle = '#FFFFFF';
+      ctx.fillStyle = isSciLight ? '#0F172A' : '#FFFFFF';
       ctx.font = `900 ${qFit.size}px ${FONT_FAMILY}`;
       drawCenteredLines(qFit.lines, rightX + rightW / 2, contentY + qCardH / 2, qFit.size);
 
@@ -7884,11 +8049,11 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
           grad.addColorStop(1, rgba(keyDark[opt.key], 0.9));
           ctx.fillStyle = grad;
         } else if (isReveal) {
-          ctx.globalAlpha = 0.4;
-          ctx.fillStyle = 'rgba(30,30,30,0.85)';
+          ctx.globalAlpha = isSciLight ? 0.55 : 0.4;
+          ctx.fillStyle = isSciLight ? 'rgba(255,255,255,0.85)' : 'rgba(30,30,30,0.85)';
         } else {
-          ctx.fillStyle = 'rgba(255,255,255,0.09)';
-          ctx.shadowColor = 'rgba(0,0,0,0.3)'; ctx.shadowBlur = 10;
+          ctx.fillStyle = isSciLight ? 'rgba(255,255,255,0.94)' : 'rgba(255,255,255,0.09)';
+          ctx.shadowColor = isSciLight ? 'rgba(15,23,42,0.08)' : 'rgba(0,0,0,0.3)'; ctx.shadowBlur = 10;
         }
         drawRoundRect(ctx, ox, oy, optW, optH, 22);
         ctx.fill();
@@ -7901,7 +8066,7 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
 
         // Ô chữ cái A/B/C/D
         const kb = Math.min(64, optH * 0.42);
-        ctx.fillStyle = isReveal && isCorrect ? 'rgba(255,255,255,0.28)' : rgba(kc, 0.25);
+        ctx.fillStyle = isReveal && isCorrect ? 'rgba(255,255,255,0.28)' : rgba(kc, isSciLight ? 0.16 : 0.25);
         drawRoundRect(ctx, ox + 18, oy + optH / 2 - kb / 2, kb, kb, 14);
         ctx.fill();
         ctx.fillStyle = isReveal && isCorrect ? '#FFFFFF' : kc;
@@ -7913,7 +8078,9 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
         const tX = ox + 18 + kb + 22;
         const tW = optW - (tX - ox) - (isReveal && isCorrect ? 70 : 24);
         const oFit = fitWrapped(opt.text, tW, optH >= 150 ? 40 : 32, 20, 2, '800');
-        ctx.fillStyle = isReveal && !isCorrect ? 'rgba(255,255,255,0.55)' : '#FFFFFF';
+        ctx.fillStyle = isSciLight
+          ? (isReveal && isCorrect ? '#FFFFFF' : (isReveal ? '#475569' : '#0F172A'))
+          : (isReveal && !isCorrect ? 'rgba(255,255,255,0.55)' : '#FFFFFF');
         ctx.font = `800 ${oFit.size}px ${FONT_FAMILY}`;
         drawCenteredLines(oFit.lines, tX, oy + optH / 2 + 1, oFit.size, 'left');
 
@@ -8661,7 +8828,7 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
         drawCanvasFrame(ctx, questions[0] || {}, 0, questions.length, 'guess', 0, 0, currentTheme);
       }
     }
-  }, [isPlaying, isExporting, questions, settings, currentTheme, videoOrientation, previewMode]);
+  }, [isPlaying, isExporting, questions, settings, currentTheme, videoOrientation, previewMode, naturalScienceColorMode, sciBgGif, sciGifVersion]);
 
   // Mime type helper
   const getSupportedMimeTypeAndExt = () => {
@@ -8748,9 +8915,10 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
             await audioSynth.preloadWordList(ansSpeechItems, enVoice, settings.voiceSpeed || 1.25);
           }
 
-          // Dạng Khoa học tự nhiên: preload cả đáp án + giải thích tiếng Việt (tách đoạn để câu dài luôn phát đủ)
+          // Dạng Khoa học tự nhiên: preload cả đáp án + giải thích tiếng Việt (tách đoạn để câu dài luôn phát đủ) và ảnh động nền
           const isNaturalScienceExportPreload = isNaturalSciencePresetOrMode(selectedMCQPreset, setObj);
           if (isNaturalScienceExportPreload) {
+            await ensureSciGifLoaded(sciBgGifRef.current);
             const revealSpeechItems = qList
               .flatMap(q => getNaturalScienceRevealParts(q))
               .map(text => ({ question: text }))
@@ -9154,6 +9322,48 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
             <span>16:9 YouTube</span>
           </button>
         </div>
+
+        {/* Natural Science Background GIF & Light / Dark Mode Controls */}
+        {isNaturalSciencePresetOrMode(selectedMCQPreset, activeSet) && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginLeft: 'auto' }}>
+            <div className="orientation-toggle-group">
+              {SCI_BG_OPTIONS.map((bgOpt) => (
+                <button
+                  key={bgOpt.url}
+                  type="button"
+                  className={`orientation-btn ${sciBgGif === bgOpt.url ? 'active' : ''}`}
+                  onClick={() => setSciBgGif(bgOpt.url)}
+                  disabled={isExporting}
+                  title={`Chọn ảnh nền động ${bgOpt.label} (${bgOpt.url})`}
+                >
+                  <span>🎞️ {bgOpt.label}</span>
+                </button>
+              ))}
+            </div>
+            <div className="orientation-toggle-group">
+              <button
+                type="button"
+                className={`orientation-btn ${naturalScienceColorMode === 'light' ? 'active' : ''}`}
+                onClick={() => setNaturalScienceColorMode('light')}
+                disabled={isExporting}
+                title="Giao diện nền sáng (Light Mode)"
+              >
+                <Sun size={15} />
+                <span>Light Mode</span>
+              </button>
+              <button
+                type="button"
+                className={`orientation-btn ${naturalScienceColorMode === 'dark' ? 'active' : ''}`}
+                onClick={() => setNaturalScienceColorMode('dark')}
+                disabled={isExporting}
+                title="Giao diện nền tối (Dark Mode)"
+              >
+                <Moon size={15} />
+                <span>Dark Mode</span>
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Set Selector Tabs in Canvas Viewport Header */}
