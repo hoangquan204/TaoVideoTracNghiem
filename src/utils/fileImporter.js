@@ -126,7 +126,7 @@ export function parseMultiMCQFile(fileContent, fileName, currentPreset = '') {
     const rawCountry = item.country || item.quoc_gia || item.ten_nuoc || '';
     const rawFlag = item.flag || item.quoc_ky || item.co || '';
     const rawClues = Array.isArray(item.clues) ? item.clues : (Array.isArray(item.goi_y) ? item.goi_y : []);
-    
+
     // Nếu đang trong bối cảnh Địa lý & Văn hóa Việt Nam, KHÔNG kích hoạt các mode đoán ảnh/cờ/món/cầu thủ
     const isAnimalItem = !isVietnamGeoContext && (item.mode === 'animal-guess' || item.mode === 'animal' || isAnimalContext ||
       (item.question && (String(item.question).toLowerCase().includes('con vật') || String(item.question).toLowerCase().includes('đây là con gì'))) ||
@@ -147,7 +147,7 @@ export function parseMultiMCQFile(fileContent, fileName, currentPreset = '') {
     const isPlayerItem = !isVietnamGeoContext && !isAnimalItem && !isFlagsItem && !isFoodItem && (item.mode === 'player-guess' || item.mode === 'player' ||
       (item.question && String(item.question).toLowerCase().includes('đoán cầu thủ')) ||
       !!(item.player || item.cau_thu));
-      
+
     const defaultItemMode = isNaturalScienceContext ? 'natural-science' : (isVocabCefrContext ? 'english-vocab-cefr' : (isVietnamGeoContext ? 'vocab-b1-tiktok' : (isAnimalItem ? 'animal-guess' : (isFoodItem ? 'food-guess' : (isFlagsItem ? 'flags' : (isPlayerItem ? 'player-guess' : (isLandmarkItem ? 'landmark-guess' : (rawClues.length > 0 || rawCountry ? 'country-guess' : (rawWord ? 'word-guess' : 'mcq')))))))));
     const rawMode = item.mode || item.type || setMode || setObj.mode || defaultItemMode;
 
@@ -206,7 +206,7 @@ export function parseMultiMCQFile(fileContent, fileName, currentPreset = '') {
           const isFlagsSet = !isVietnamGeoContext && !isAnimalSet && (s.mode === 'flags' || firstQ?.mode === 'flags' || isFlagsContext || firstQ?.image?.includes('flagcdn') || s.name?.toLowerCase().includes('cờ') || s.topic?.toLowerCase().includes('cờ') || s.topic?.toLowerCase().includes('quốc kỳ'));
           const isFoodSet = !isVietnamGeoContext && !isAnimalSet && !isFlagsSet && (s.mode === 'food-guess' || firstQ?.mode === 'food-guess' || isFoodContext || s.topic?.toLowerCase().includes('đoán món') || s.name?.toLowerCase().includes('đoán món'));
           const isLandmarkSet = !isVietnamGeoContext && !isAnimalSet && !isFlagsSet && !isFoodSet && (s.mode === 'landmark-guess' || s.mode === 'place-guess' || firstQ?.mode === 'landmark-guess' || s.topic?.toLowerCase().includes('đoán địa điểm') || s.name?.toLowerCase().includes('đoán địa điểm'));
-          
+
           const defaultSetMode = isVocabCefrContext ? 'english-vocab-cefr' : (isVietnamGeoContext ? 'vocab-b1-tiktok' : (
             isAnimalSet ? 'animal-guess' : (
               isFoodSet ? 'food-guess' : (
@@ -221,7 +221,9 @@ export function parseMultiMCQFile(fileContent, fileName, currentPreset = '') {
             )
           ));
           const setMode = s.mode || s.type || defaultSetMode;
-          const chunkSize = setMode === 'country-guess' ? 4 : 5;
+          const chunkSize = (isVietnamGeoContext || isNaturalScienceContext || setMode === 'natural-science' || setMode === 'vocab-b1-tiktok')
+            ? 10
+            : (setMode === 'country-guess' ? 4 : 5);
           const formattedQuestions = (s.questions || s.items || []).map((q, idx) => formatItem(q, idx, setMode, s));
 
           const defaultSetTopic = isVocabCefrContext ? (s.topic || 'TỪ VỰNG TIẾNG ANH') : (isVietnamGeoContext ? 'ĐỊA LÝ & VĂN HÓA VN' : (
@@ -338,17 +340,19 @@ export function parseMultiMCQFile(fileContent, fileName, currentPreset = '') {
             )
           )
         );
-        const chunkSize = firstMode === 'country-guess' ? 4 : 5;
+        const chunkSize = (isVietnamGeoContext || isNaturalScienceContext || firstMode === 'natural-science' || firstMode === 'vocab-b1-tiktok')
+          ? 10
+          : (firstMode === 'country-guess' ? 4 : 5);
 
         for (let i = 0; i < allQuestions.length; i += chunkSize) {
           const chunk = allQuestions.slice(i, i + chunkSize);
-          const isAnimal = !isVietnamGeoContext && chunk.some(q => q.mode === 'animal-guess');
-          const isFood = !isVietnamGeoContext && !isAnimal && chunk.some(q => q.mode === 'food-guess' || q.mode === 'dish-guess' || q.mode === 'food');
-          const isFlags = !isVietnamGeoContext && !isAnimal && !isFood && chunk.some(q => q.mode === 'flags');
-          const isLandmark = !isVietnamGeoContext && !isAnimal && !isFood && !isFlags && chunk.some(q => q.mode === 'landmark-guess' || q.mode === 'place-guess' || q.mode === 'landmark');
-          const hasClues = !isVietnamGeoContext && chunk.some(q => q.clues?.length > 0 || q.country || q.mode === 'country-guess');
-          const hasWord = !isVietnamGeoContext && chunk.some(q => q.word || q.mode === 'word-guess');
-          const chunkMode = isVietnamGeoContext ? 'vocab-b1-tiktok' : (
+          const isAnimal = !isNaturalScienceContext && !isVietnamGeoContext && chunk.some(q => q.mode === 'animal-guess');
+          const isFood = !isNaturalScienceContext && !isVietnamGeoContext && !isAnimal && chunk.some(q => q.mode === 'food-guess' || q.mode === 'dish-guess' || q.mode === 'food');
+          const isFlags = !isNaturalScienceContext && !isVietnamGeoContext && !isAnimal && !isFood && chunk.some(q => q.mode === 'flags');
+          const isLandmark = !isNaturalScienceContext && !isVietnamGeoContext && !isAnimal && !isFood && !isFlags && chunk.some(q => q.mode === 'landmark-guess' || q.mode === 'place-guess' || q.mode === 'landmark');
+          const hasClues = !isNaturalScienceContext && !isVietnamGeoContext && chunk.some(q => q.clues?.length > 0 || q.country || q.mode === 'country-guess');
+          const hasWord = !isNaturalScienceContext && !isVietnamGeoContext && chunk.some(q => q.word || q.mode === 'word-guess');
+          const chunkMode = isNaturalScienceContext ? 'natural-science' : (isVietnamGeoContext ? 'vocab-b1-tiktok' : (
             isAnimal ? 'animal-guess' : (
               isFood ? 'food-guess' : (
                 isFlags ? 'flags' : (
@@ -360,16 +364,16 @@ export function parseMultiMCQFile(fileContent, fileName, currentPreset = '') {
                 )
               )
             )
-          );
+          ));
 
           sets.push({
-            id: isVietnamGeoContext ? 'dia-ly-van-hoa-viet-nam' : `set-${sets.length + 1}`,
-            presetId: isVietnamGeoContext ? 'dia-ly-van-hoa-viet-nam' : (chunkMode || ''),
-            name: isVietnamGeoContext ? `🇻🇳 Bộ ${sets.length + 1}: Địa Lý & Văn Hóa Việt Nam` : `Bộ câu hỏi #${sets.length + 1}`,
-            topic: firstTopic,
-            fromFlag: isVietnamGeoContext ? '🇻🇳' : (chunkMode === 'animal-guess' ? '🐾' : (chunkMode === 'food-guess' ? '🍳' : (chunkMode === 'flags' ? '🚩' : (chunkMode === 'landmark-guess' ? '🌍' : (chunkMode === 'country-guess' ? '🌎' : '🇻🇳'))))),
-            toFlag: isVietnamGeoContext ? '🇻🇳' : (chunkMode === 'animal-guess' ? '🦁' : (chunkMode === 'food-guess' ? '🍽️' : (chunkMode === 'flags' ? '🌏' : (chunkMode === 'landmark-guess' ? '🏛️' : (chunkMode === 'country-guess' ? '🚩' : '🇺🇸'))))),
-            headerTitle: firstHeader,
+            id: isNaturalScienceContext ? 'khoa-hoc-tu-nhien' : (isVietnamGeoContext ? 'dia-ly-van-hoa-viet-nam' : `set-${sets.length + 1}`),
+            presetId: isNaturalScienceContext ? 'khoa-hoc-tu-nhien' : (isVietnamGeoContext ? 'dia-ly-van-hoa-viet-nam' : (chunkMode || '')),
+            name: isNaturalScienceContext ? `🔬 Bộ ${sets.length + 1}: Khoa Học Tự Nhiên` : (isVietnamGeoContext ? `🇻🇳 Bộ ${sets.length + 1}: Địa Lý & Văn Hóa Việt Nam` : `Bộ câu hỏi #${sets.length + 1}`),
+            topic: isNaturalScienceContext ? 'KHOA HỌC TỰ NHIÊN' : firstTopic,
+            fromFlag: isNaturalScienceContext ? '🔬' : (isVietnamGeoContext ? '🇻🇳' : (chunkMode === 'animal-guess' ? '🐾' : (chunkMode === 'food-guess' ? '🍳' : (chunkMode === 'flags' ? '🚩' : (chunkMode === 'landmark-guess' ? '🌍' : (chunkMode === 'country-guess' ? '🌎' : '🇻🇳')))))),
+            toFlag: isNaturalScienceContext ? '🧬' : (isVietnamGeoContext ? '🇻🇳' : (chunkMode === 'animal-guess' ? '🦁' : (chunkMode === 'food-guess' ? '🍽️' : (chunkMode === 'flags' ? '🌏' : (chunkMode === 'landmark-guess' ? '🏛️' : (chunkMode === 'country-guess' ? '🚩' : '🇺🇸')))))),
+            headerTitle: isNaturalScienceContext ? 'ĐỐ VUI KHOA HỌC TỰ NHIÊN' : firstHeader,
             mode: chunkMode,
             questions: chunk
           });
@@ -424,7 +428,12 @@ export function parseMultiMCQFile(fileContent, fileName, currentPreset = '') {
     throw new Error('File không chứa dữ liệu bộ câu hỏi hợp lệ.');
   }
 
-  // Ensure we always have 4 sets
+  // Giữ nguyên số bộ thực tế cho Địa Lý & Văn Hóa VN và Khoa Học Tự Nhiên (VD: 2 bộ x 10 câu)
+  if (isNaturalScienceContext || isVietnamGeoContext) {
+    return sets;
+  }
+
+  // Ensure we always have 4 sets for legacy 4-set presets
   while (sets.length < 4) {
     const nextIdx = sets.length + 1;
     const templateSet = sets[0] || {

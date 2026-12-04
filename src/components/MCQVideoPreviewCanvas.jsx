@@ -89,6 +89,31 @@ const isNaturalSciencePresetOrMode = (presetId = '', setObj = {}, qObj = {}) => 
   );
 };
 
+const isVietnamGeoPresetOrMode = (presetId = '', setObj = {}, qObj = {}) => {
+  if (isNaturalSciencePresetOrMode(presetId, setObj, qObj) || isEnglishVocabPresetOrMode(presetId, setObj, qObj)) {
+    return false;
+  }
+  const pId = String(presetId || '').toLowerCase();
+  const sId = String(setObj?.id || '').toLowerCase();
+  const sPresetId = String(setObj?.presetId || '').toLowerCase();
+  const sTopic = String(setObj?.topic || '').toUpperCase();
+  const qTopic = String(qObj?.topic || '').toUpperCase();
+  const sName = String(setObj?.name || '').toUpperCase();
+
+  return (
+    pId === 'dia-ly-van-hoa-viet-nam' ||
+    sId === 'dia-ly-van-hoa-viet-nam' ||
+    sPresetId === 'dia-ly-van-hoa-viet-nam' ||
+    (setObj?.mode === 'vocab-b1-tiktok' && sId !== 'vocab-b1-word-guess') ||
+    (qObj?.mode === 'vocab-b1-tiktok' && !qObj?.word) ||
+    sTopic.includes('ĐỊA LÝ') ||
+    (sTopic.includes('VIỆT NAM') && !sTopic.includes('MÓN ĂN')) ||
+    qTopic.includes('ĐỊA LÝ') ||
+    (qTopic.includes('VIỆT NAM') && !qTopic.includes('MÓN ĂN')) ||
+    sName.includes('ĐỊA LÝ')
+  );
+};
+
 const splitLongSpeechText = (text, maxLen = 160) => {
   const clean = String(text || '').trim();
   if (!clean) return [];
@@ -200,19 +225,19 @@ const getQuestionReadTime = (qObj, setObj = {}, voiceSetting = '', speedSetting 
   const cacheKey = `${text}_${effectiveVoice}_${rate}`;
   const buffer = audioSynth.audioCache.get(cacheKey);
 
-  // Đợi đọc xong câu hỏi trọn vẹn theo độ dài audio buffer thực tế
+  // Đợi đọc xong câu hỏi trọn vẹn theo độ dài audio buffer thực tế (chuyển ngay sang đếm ngược khi vừa dứt câu)
   if (buffer && buffer.duration > 0) {
-    const trailingSilence = isShortGuessMode ? 0.05 : 0.25;
+    const trailingSilence = isShortGuessMode ? 0.02 : 0.03;
     return buffer.duration + trailingSilence;
   }
 
   const cleanText = text.replace(/\[\[BREAK_1S\]\]/g, ' ');
   const words = cleanText.trim().split(/\s+/).filter(Boolean).length;
   const hasBreak = text.includes('[[BREAK_1S]]');
-  const minSec = isShortGuessMode ? 0.9 : 1.5;
-  const trailingPad = isShortGuessMode ? 0.1 : 0.4;
-  const estimatedSec = Math.max(minSec, (words * 0.32) / (rate / 1.25) + (hasBreak ? 1.4 : trailingPad));
-  return Math.min(8.0, estimatedSec);
+  const minSec = isShortGuessMode ? 0.8 : 1.1;
+  const trailingPad = isShortGuessMode ? 0.05 : 0.1;
+  const estimatedSec = Math.max(minSec, (words * 0.22) / (rate / 1.25) + (hasBreak ? 1.0 : trailingPad));
+  return Math.min(7.0, estimatedSec);
 };
 
 const getAnswerReadTime = (qObj, setObj = {}, voiceSetting = '', speedSetting = 1.25) => {
@@ -323,6 +348,13 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
   useEffect(() => {
     naturalScienceColorModeRef.current = naturalScienceColorMode;
   }, [naturalScienceColorMode]);
+
+  // Kiểu đếm ngược cho dạng Địa Lý & Văn Hóa Việt Nam: 'bar' (Thanh tiến trình - mặc định) | 'clock' (Đồng hồ đếm ngược 3s có âm thanh)
+  const [vietnamGeoTimerStyle, setVietnamGeoTimerStyle] = useState('bar');
+  const vietnamGeoTimerStyleRef = useRef('bar');
+  useEffect(() => {
+    vietnamGeoTimerStyleRef.current = vietnamGeoTimerStyle;
+  }, [vietnamGeoTimerStyle]);
 
   const SCI_BG_OPTIONS = [
     { url: '/nen_khtn_1.gif', label: 'Nền 1' },
@@ -1488,7 +1520,8 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
         if (currentSecond !== lastSecondRef.current) {
           lastSecondRef.current = currentSecond;
           const isNaturalScienceTick = isNaturalSciencePresetOrMode(selectedMCQPreset, activeSet, activeQ);
-          if ((settings.playTick || isNaturalScienceTick) && isPlayingRef.current) {
+          const isVietnamGeoClockTick = vietnamGeoTimerStyleRef.current === 'clock' && isVietnamGeoPresetOrMode(selectedMCQPreset, activeSet, activeQ);
+          if ((settings.playTick || isNaturalScienceTick || isVietnamGeoClockTick) && isPlayingRef.current) {
             const remainingSec = Math.max(0, Math.ceil(qTiming.guessTime - timeInGuessStage));
             audioSynth.playTickingSound(0.65, null, remainingSec <= 3);
           }
@@ -3068,18 +3101,20 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
     const qCardH = 208;
 
     ctx.save();
-    ctx.shadowColor = isLight ? 'rgba(15, 23, 42, 0.10)' : 'rgba(0, 0, 0, 0.45)';
-    ctx.shadowBlur = 22;
-    ctx.fillStyle = isLight ? 'rgba(255, 255, 255, 0.94)' : 'rgba(5, 28, 44, 0.86)';
-    drawRoundRect(ctx, qCardX, qCardY, qCardW, qCardH, 26);
+    ctx.shadowColor = isLight ? 'rgba(15, 23, 42, 0.20)' : 'rgba(0, 0, 0, 0.45)';
+    ctx.shadowBlur = 20;
+    ctx.shadowOffsetY = 6;
+    ctx.fillStyle = '#CFCB6E';
+    drawRoundRect(ctx, qCardX, qCardY, qCardW, qCardH, 28);
     ctx.fill();
     ctx.shadowBlur = 0;
-    ctx.strokeStyle = isLight ? 'rgba(14, 165, 233, 0.40)' : 'rgba(56, 189, 248, 0.45)';
-    ctx.lineWidth = 3;
+    ctx.shadowOffsetY = 0;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+    ctx.lineWidth = 2.5;
     ctx.stroke();
 
     const qText = String(safeQ.question || 'Câu hỏi Khoa học Tự nhiên?').trim();
-    const qTextColor = isLight ? '#0F172A' : '#FFFFFF';
+    const qTextColor = '#111111';
     ctx.fillStyle = qTextColor;
     drawWrappedText(ctx, qText, 540, qCardY + qCardH / 2, qCardW - 72, 42, '900', FONT_FAMILY, 4, {
       minY: qCardY + 18,
@@ -3087,7 +3122,7 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
       minFontSize: 26,
       textColor: qTextColor,
       noStroke: true,
-      shadowColor: isLight ? 'rgba(255, 255, 255, 0)' : 'rgba(0, 0, 0, 0.45)'
+      shadowColor: 'rgba(0, 0, 0, 0)'
     });
     ctx.restore();
 
@@ -3181,11 +3216,11 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
     ];
 
     const optStartY = 922;
-    const optH = 128;
+    const optH = 124;
     const optGap = 18;
-    const optW = 950;
-    const optX = 65;
-    const keyBgColors = { A: '#10B981', B: '#0EA5E9', C: '#F59E0B', D: '#EC4899' };
+    const optW = 920;
+    const optX = 80;
+    const keyBgColors = { A: '#4C1D95', B: '#4C1D95', C: '#4C1D95', D: '#4C1D95' };
 
     opts.forEach((opt, i) => {
       const oy = optStartY + i * (optH + optGap);
@@ -3199,58 +3234,62 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
           ctx.scale(pulse, pulse);
           ctx.translate(-540, -(oy + optH / 2));
 
-          const cGrad = ctx.createLinearGradient(optX, oy, optX + optW, oy);
-          cGrad.addColorStop(0, '#059669');
-          cGrad.addColorStop(1, '#10B981');
-          ctx.fillStyle = cGrad;
-          ctx.shadowColor = 'rgba(16, 185, 129, 0.55)';
-          ctx.shadowBlur = 22;
-          drawRoundRect(ctx, optX, oy, optW, optH, 24);
+          ctx.fillStyle = '#0F935E';
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
+          ctx.shadowBlur = 16;
+          ctx.shadowOffsetY = 6;
+          drawRoundRect(ctx, optX, oy, optW, optH, optH / 2);
           ctx.fill();
           ctx.shadowBlur = 0;
+          ctx.shadowOffsetY = 0;
 
-          ctx.strokeStyle = '#A7F3D0';
-          ctx.lineWidth = 4;
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 3.5;
           ctx.stroke();
         } else {
-          ctx.globalAlpha = isLight ? 0.55 : 0.45;
-          ctx.fillStyle = isLight ? 'rgba(255, 255, 255, 0.85)' : 'rgba(8, 28, 44, 0.85)';
-          drawRoundRect(ctx, optX, oy, optW, optH, 24);
+          ctx.globalAlpha = 0.72;
+          ctx.fillStyle = '#CFC2DF';
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.20)';
+          ctx.shadowBlur = 10;
+          ctx.shadowOffsetY = 4;
+          drawRoundRect(ctx, optX, oy, optW, optH, optH / 2);
           ctx.fill();
-          ctx.strokeStyle = isLight ? 'rgba(148, 163, 184, 0.35)' : 'rgba(255, 255, 255, 0.14)';
-          ctx.lineWidth = 2;
+          ctx.shadowBlur = 0;
+          ctx.shadowOffsetY = 0;
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+          ctx.lineWidth = 2.5;
           ctx.stroke();
         }
       } else {
-        ctx.fillStyle = isLight ? 'rgba(255, 255, 255, 0.94)' : 'rgba(8, 34, 52, 0.88)';
-        ctx.shadowColor = isLight ? 'rgba(15, 23, 42, 0.08)' : 'rgba(0, 0, 0, 0.35)';
+        ctx.fillStyle = '#CFC2DF';
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.25)';
         ctx.shadowBlur = 14;
-        drawRoundRect(ctx, optX, oy, optW, optH, 24);
+        ctx.shadowOffsetY = 6;
+        drawRoundRect(ctx, optX, oy, optW, optH, optH / 2);
         ctx.fill();
         ctx.shadowBlur = 0;
-        ctx.strokeStyle = isLight ? 'rgba(14, 165, 233, 0.32)' : 'rgba(56, 189, 248, 0.32)';
-        ctx.lineWidth = 2.5;
+        ctx.shadowOffsetY = 0;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.lineWidth = 3;
         ctx.stroke();
       }
 
       // Letter Circle Badge
-      const badgeCenterX = optX + 58;
+      const badgeCenterX = optX + 60;
       const badgeCenterY = oy + optH / 2;
       ctx.beginPath();
-      ctx.arc(badgeCenterX, badgeCenterY, 34, 0, Math.PI * 2);
-      ctx.fillStyle = isReveal && isCorrect ? '#FFFFFF' : keyBgColors[opt.key];
+      ctx.arc(badgeCenterX, badgeCenterY, 32, 0, Math.PI * 2);
+      ctx.fillStyle = isReveal && isCorrect ? '#095E3B' : keyBgColors[opt.key];
       ctx.fill();
 
-      ctx.fillStyle = isReveal && isCorrect ? '#059669' : '#FFFFFF';
-      ctx.font = `900 34px ${FONT_FAMILY}`;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = `900 32px ${FONT_FAMILY}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(opt.key, badgeCenterX, badgeCenterY + 2);
 
-      // Option Text
-      const optTextColor = isReveal
-        ? (isCorrect ? '#FFFFFF' : (isLight ? '#475569' : '#E2E8F0'))
-        : (isLight ? '#0F172A' : '#FFFFFF');
+      // Option Text (Đậm màu đen sắc nét như ảnh mẫu)
+      const optTextColor = '#111111';
       ctx.fillStyle = optTextColor;
       ctx.textAlign = 'left';
       const optFont = opt.text.length > 34 ? 30 : (opt.text.length > 24 ? 34 : 38);
@@ -3262,15 +3301,15 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
         minFontSize: 22,
         textColor: optTextColor,
         noStroke: true,
-        shadowColor: (isLight && !(isReveal && isCorrect)) ? 'rgba(255, 255, 255, 0)' : 'rgba(0, 0, 0, 0.35)'
+        shadowColor: 'rgba(0, 0, 0, 0)'
       });
 
       // Checkmark for correct answer on reveal
       if (isReveal && isCorrect) {
-        ctx.fillStyle = '#FFFFFF';
+        ctx.fillStyle = '#111111';
         ctx.font = `900 42px ${FONT_FAMILY}`;
         ctx.textAlign = 'center';
-        ctx.fillText('✓', optX + optW - 48, badgeCenterY + 2);
+        ctx.fillText('✓', optX + optW - 52, badgeCenterY + 2);
       }
 
       ctx.restore();
@@ -3537,35 +3576,111 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
     ctx.fill();
     ctx.restore();
 
-    // 6. COUNTDOWN TIMER BAR (Thanh thời gian đếm ngược màu hồng/xanh)
+    // 6. COUNTDOWN TIMER BAR HOẶC ĐỒNG HỒ ĐẾM NGƯỢC 3S (TÙY CHỌN CHO ĐỊA LÝ & VĂN HÓA VN)
     const barW = 540;
     const barH = 14;
     const barX = 540 - barW / 2;
     const barY = Math.max(430, swooshY + 22);
-
-    ctx.save();
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
-    drawRoundRect(ctx, barX, barY, barW, barH, 7);
-    ctx.fill();
-
     const fillPercent = stage === 'read' ? 1.0 : (stage === 'guess' ? Math.max(0, 1 - stageProgress) : 0);
-    const currentBarW = Math.max(0, barW * fillPercent);
-    if (currentBarW > 0) {
-      const greenGrad = ctx.createLinearGradient(barX, 0, barX + currentBarW, 0);
-      if (isLingoBiBi) {
-        greenGrad.addColorStop(0, '#FF1493');
-        greenGrad.addColorStop(1, '#FF69B4');
-      } else {
-        greenGrad.addColorStop(0, '#00E676');
-        greenGrad.addColorStop(1, '#00C853');
+    const isVietnamGeoClock = vietnamGeoTimerStyleRef.current === 'clock' && isVietnamGeoPresetOrMode(selectedMCQPreset, targetSet, safeQObj);
+
+    if (isVietnamGeoClock) {
+      const currentGuessDur = settings?.guessTime || 3.0;
+      const remSec = stage === 'read'
+        ? Math.ceil(currentGuessDur)
+        : (stage === 'guess' ? Math.max(1, Math.ceil(currentGuessDur * (1 - stageProgress))) : 0);
+      const isRevealClock = stage === 'reveal';
+      const isUrgent = stage === 'guess' && remSec <= 1;
+      const clockX = 540;
+      const clockY = barY + 36;
+      const clockR = 36;
+
+      ctx.save();
+      if (stage === 'guess') {
+        const pulse = 0.5 + 0.5 * Math.sin(globalT * 10);
+        ctx.beginPath();
+        ctx.arc(clockX, clockY, clockR + 8 + pulse * 4, 0, Math.PI * 2);
+        ctx.fillStyle = isUrgent ? `rgba(239, 68, 68, ${0.22 + 0.14 * pulse})` : `rgba(0, 230, 118, ${0.18 + 0.12 * pulse})`;
+        ctx.fill();
       }
-      ctx.fillStyle = greenGrad;
-      ctx.shadowColor = isLingoBiBi ? 'rgba(255, 20, 147, 0.7)' : 'rgba(0, 230, 118, 0.7)';
-      ctx.shadowBlur = 10;
-      drawRoundRect(ctx, barX, barY, currentBarW, barH, 7);
+
+      ctx.beginPath();
+      ctx.arc(clockX, clockY, clockR, 0, Math.PI * 2);
+      ctx.fillStyle = isRevealClock ? '#00C853' : 'rgba(15, 23, 42, 0.88)';
+      ctx.shadowColor = isRevealClock ? 'rgba(0, 200, 83, 0.65)' : 'rgba(0, 0, 0, 0.45)';
+      ctx.shadowBlur = 14;
       ctx.fill();
+      ctx.shadowBlur = 0;
+
+      if (isRevealClock) {
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(clockX - 13, clockY + 2);
+        ctx.lineTo(clockX - 4, clockY + 11);
+        ctx.lineTo(clockX + 15, clockY - 10);
+        ctx.stroke();
+      } else {
+        for (let t = 0; t < 12; t++) {
+          const ang = (t / 12) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(clockX + Math.cos(ang) * (clockR - 9), clockY + Math.sin(ang) * (clockR - 9));
+          ctx.lineTo(clockX + Math.cos(ang) * (clockR - 5), clockY + Math.sin(ang) * (clockR - 5));
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.arc(clockX, clockY, clockR, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+        ctx.lineWidth = 6.5;
+        ctx.stroke();
+
+        if (fillPercent > 0) {
+          ctx.beginPath();
+          ctx.arc(clockX, clockY, clockR, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * fillPercent);
+          ctx.strokeStyle = isUrgent ? '#FF3B5C' : '#00E676';
+          ctx.lineWidth = 6.5;
+          ctx.lineCap = 'round';
+          ctx.shadowColor = isUrgent ? 'rgba(255, 59, 92, 0.7)' : 'rgba(0, 230, 118, 0.7)';
+          ctx.shadowBlur = 10;
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+        }
+
+        ctx.fillStyle = isUrgent ? '#FCA5A5' : '#FFFFFF';
+        ctx.font = `900 32px ${FONT_FAMILY}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(remSec), clockX, clockY + 2);
+      }
+      ctx.restore();
+    } else {
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+      drawRoundRect(ctx, barX, barY, barW, barH, 7);
+      ctx.fill();
+
+      const currentBarW = Math.max(0, barW * fillPercent);
+      if (currentBarW > 0) {
+        const greenGrad = ctx.createLinearGradient(barX, 0, barX + currentBarW, 0);
+        if (isLingoBiBi) {
+          greenGrad.addColorStop(0, '#FF1493');
+          greenGrad.addColorStop(1, '#FF69B4');
+        } else {
+          greenGrad.addColorStop(0, '#00E676');
+          greenGrad.addColorStop(1, '#00C853');
+        }
+        ctx.fillStyle = greenGrad;
+        ctx.shadowColor = isLingoBiBi ? 'rgba(255, 20, 147, 0.7)' : 'rgba(0, 230, 118, 0.7)';
+        ctx.shadowBlur = 10;
+        drawRoundRect(ctx, barX, barY, currentBarW, barH, 7);
+        ctx.fill();
+      }
+      ctx.restore();
     }
-    ctx.restore();
 
     // 7. ANSWER CARDS (3 HOẶC 4 THẺ ĐÁP ÁN A, B, C HOẶC Ô CHỮ)
     const hasWordGuess = !!(safeQObj.word && !safeQObj.optionA);
@@ -3764,7 +3879,7 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
       const cardW = 880;
       const cardH = optionCount <= 3 ? 134 : 122;
       const cardGap = optionCount <= 3 ? 28 : 24;
-      const startY = Math.max(510, barY + 32);
+      const startY = Math.max(510, barY + (isVietnamGeoClock ? 94 : 32));
       const correctKey = (safeQObj.correctOption || 'A').toUpperCase();
 
       const revealElapsedForCards = stage === 'reveal' ? stageProgress * 2.0 : 0;
@@ -8003,12 +8118,12 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
       // --- Thẻ câu hỏi ---
       const qCardH = contentH * 0.34;
       ctx.save();
-      ctx.shadowColor = isSciLight ? 'rgba(15, 23, 42, 0.12)' : 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 20;
-      ctx.fillStyle = isSciLight ? 'rgba(255, 255, 255, 0.94)' : 'rgba(0,0,0,0.5)';
+      ctx.shadowColor = isNaturalScience ? 'rgba(0,0,0,0.22)' : (isSciLight ? 'rgba(15, 23, 42, 0.12)' : 'rgba(0,0,0,0.4)'); ctx.shadowBlur = 20;
+      ctx.fillStyle = isNaturalScience ? '#CFCB6E' : (isSciLight ? 'rgba(255, 255, 255, 0.94)' : 'rgba(0,0,0,0.5)');
       drawRoundRect(ctx, rightX, contentY, rightW, qCardH, 24);
       ctx.fill();
       ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
-      ctx.strokeStyle = isSciLight ? 'rgba(14, 165, 233, 0.4)' : 'rgba(255,255,255,0.14)'; ctx.lineWidth = isSciLight ? 3 : 2; ctx.stroke();
+      ctx.strokeStyle = isNaturalScience ? 'rgba(255, 255, 255, 0.72)' : (isSciLight ? 'rgba(14, 165, 233, 0.4)' : 'rgba(255,255,255,0.14)'); ctx.lineWidth = isNaturalScience || isSciLight ? 3 : 2; ctx.stroke();
       ctx.restore();
 
       const questionRaw = q.question ||
@@ -8018,7 +8133,7 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
         ? `Từ nào có nghĩa là: “${questionRaw.replace(/^[“"']+|[”"']+$|\?+$/g, '')}”?`
         : questionRaw;
       const qFit = fitWrapped(questionDisplay, rightW - 80, hasImage ? 50 : 64, 28, 3, '900');
-      ctx.fillStyle = isSciLight ? '#0F172A' : '#FFFFFF';
+      ctx.fillStyle = isNaturalScience ? '#111111' : (isSciLight ? '#0F172A' : '#FFFFFF');
       ctx.font = `900 ${qFit.size}px ${FONT_FAMILY}`;
       drawCenteredLines(qFit.lines, rightX + rightW / 2, contentY + qCardH / 2, qFit.size);
 
@@ -8045,6 +8160,52 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
         const kc = keyColors[opt.key];
 
         ctx.save();
+        if (isNaturalScience) {
+          if (isReveal && isCorrect) {
+            ctx.fillStyle = '#0F935E';
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
+            ctx.shadowBlur = 16;
+          } else if (isReveal) {
+            ctx.globalAlpha = 0.72;
+            ctx.fillStyle = '#CFC2DF';
+          } else {
+            ctx.fillStyle = '#CFC2DF';
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.22)';
+            ctx.shadowBlur = 12;
+          }
+          drawRoundRect(ctx, ox, oy, optW, optH, 28);
+          ctx.fill();
+          ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
+          ctx.strokeStyle = isReveal && isCorrect ? '#FFFFFF' : 'rgba(255, 255, 255, 0.85)';
+          ctx.lineWidth = isReveal && isCorrect ? 3.5 : 2.5;
+          ctx.stroke();
+
+          const kb = Math.min(64, optH * 0.42);
+          ctx.fillStyle = isReveal && isCorrect ? '#095E3B' : '#4C1D95';
+          drawRoundRect(ctx, ox + 18, oy + optH / 2 - kb / 2, kb, kb, 14);
+          ctx.fill();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = `900 ${Math.round(kb * 0.6)}px ${FONT_FAMILY}`;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(opt.key, ox + 18 + kb / 2, oy + optH / 2 + 2);
+
+          const tX = ox + 18 + kb + 22;
+          const tW = optW - (tX - ox) - (isReveal && isCorrect ? 70 : 24);
+          const oFit = fitWrapped(opt.text, tW, optH >= 150 ? 40 : 32, 20, 2, '800');
+          ctx.fillStyle = '#111111';
+          ctx.font = `800 ${oFit.size}px ${FONT_FAMILY}`;
+          drawCenteredLines(oFit.lines, tX, oy + optH / 2 + 1, oFit.size, 'left');
+
+          if (isReveal && isCorrect) {
+            ctx.fillStyle = '#111111';
+            ctx.font = `900 ${Math.round(optH * 0.32)}px ${FONT_FAMILY}`;
+            ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+            ctx.fillText('✓', ox + optW - 22, oy + optH / 2 + 2);
+          }
+          ctx.restore();
+          return;
+        }
+
         if (isReveal && isCorrect) {
           const pulse = 0.5 + Math.sin(globalT * 5) * 0.5;
           ctx.shadowColor = rgba(kc, 0.55 + pulse * 0.3);
@@ -8814,9 +8975,11 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
       animFrameIdRef.current = requestAnimationFrame(renderFrame);
     } else {
       if (animFrameIdRef.current) cancelAnimationFrame(animFrameIdRef.current);
+      audioSynth.stopAllSpeech();
     }
     return () => {
       if (animFrameIdRef.current) cancelAnimationFrame(animFrameIdRef.current);
+      audioSynth.stopAllSpeech();
     };
   }, [isPlaying, questionSets, activeSetIndex, settings, videoOrientation, previewMode]);
 
@@ -8833,7 +8996,7 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
         drawCanvasFrame(ctx, questions[0] || {}, 0, questions.length, 'guess', 0, 0, currentTheme);
       }
     }
-  }, [isPlaying, isExporting, questions, settings, currentTheme, videoOrientation, previewMode, naturalScienceColorMode, sciBgGif, sciGifVersion]);
+  }, [isPlaying, isExporting, questions, settings, currentTheme, videoOrientation, previewMode, naturalScienceColorMode, sciBgGif, sciGifVersion, vietnamGeoTimerStyle]);
 
   // Mime type helper
   const getSupportedMimeTypeAndExt = () => {
@@ -8902,10 +9065,12 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
         const qList = setObj.questions || [];
 
         try {
+          const preloadTasks = [];
+
           if (!isLingoBiBiSetOrQ(setObj)) {
             const qSpeechItems = qList.map(q => ({ question: q.question })).filter(item => !!item.question);
             const effectiveVoice = getEffectiveVoice(settings.voiceLang, setObj) || (setObj.mode === 'word-guess' ? 'en-US-AnaNeural' : 'vi-VN-HoaiMyNeural');
-            await audioSynth.preloadWordList(qSpeechItems, effectiveVoice, settings.voiceSpeed || 1.25);
+            preloadTasks.push(audioSynth.preloadWordList(qSpeechItems, effectiveVoice, settings.voiceSpeed || 1.25, 6500));
           }
 
           // CHỈ 2 dạng video được phát giọng đọc đáp án: Ô chữ B1 và Trắc nghiệm từ vựng.
@@ -8918,21 +9083,23 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
               return { question: ansText };
             }).filter(item => !!item.question);
             const enVoice = settings.voiceLang && settings.voiceLang.startsWith('en-') ? settings.voiceLang : 'en-US-AnaNeural';
-            await audioSynth.preloadWordList(ansSpeechItems, enVoice, settings.voiceSpeed || 1.25);
+            preloadTasks.push(audioSynth.preloadWordList(ansSpeechItems, enVoice, settings.voiceSpeed || 1.25, 6500));
           }
 
           // Dạng Khoa học tự nhiên: preload cả đáp án + giải thích tiếng Việt (tách đoạn để câu dài luôn phát đủ) và ảnh động nền
           const isNaturalScienceExportPreload = isNaturalSciencePresetOrMode(selectedMCQPreset, setObj);
           if (isNaturalScienceExportPreload) {
-            await ensureSciGifLoaded(sciBgGifRef.current);
+            preloadTasks.push(ensureSciGifLoaded(sciBgGifRef.current));
             const revealSpeechItems = qList
               .flatMap(q => getNaturalScienceRevealParts(q))
               .map(text => ({ question: text }))
               .filter(item => !!item.question);
             const effectiveVoice = getEffectiveVoice(settings.voiceLang, setObj) || 'vi-VN-HoaiMyNeural';
-            await audioSynth.preloadWordList(revealSpeechItems, effectiveVoice, settings.voiceSpeed || 1.25, 12000);
+            preloadTasks.push(audioSynth.preloadWordList(revealSpeechItems, effectiveVoice, settings.voiceSpeed || 1.25, 8000));
           }
-          await preloadQuestionImages(qList);
+
+          preloadTasks.push(preloadQuestionImages(qList));
+          await Promise.all(preloadTasks);
         } catch (preloadErr) {
           console.warn('Preload speech/image warning (rendering will proceed):', preloadErr);
         }
@@ -8949,7 +9116,7 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
         canvas.width = CANVAS_W;
         canvas.height = CANVAS_H;
 
-        canvasStream = canvas.captureStream(60);
+        canvasStream = canvas.captureStream(30);
         const audioCtx = audioSynth.getAudioContext();
         if (audioCtx.state === 'suspended') {
           await audioCtx.resume();
@@ -9012,14 +9179,13 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
 
         recorder.start();
 
-        let currentExportFrame = 0;
-        const EXPORT_FPS = 60;
-        const STEP_SEC = 1 / EXPORT_FPS;
+        const exportStartTime = performance.now();
+        let lastDrawTs = 0;
         let lastExportSec = -1;
         let lastExportQIdx = -1;
         let lastExportState = '';
 
-        const renderExportStep = () => {
+        const renderExportStep = (nowTs) => {
           if (isExportCancelledRef.current) {
             stopAllTracks();
             try { if (recorder.state !== 'inactive') recorder.stop(); } catch (e) { }
@@ -9027,9 +9193,16 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
           }
 
           try {
-            const elapsedSec = currentExportFrame * STEP_SEC;
+            const now = nowTs || performance.now();
+            const elapsedSec = Math.max(0, (now - exportStartTime) / 1000);
             exportElapsedRef.current = elapsedSec;
-            currentExportFrame++;
+
+            // Giới hạn tốc độ vẽ ở ~30fps để tránh nghẽn CPU/GPU và tăng tốc xuất file gấp đôi
+            if (lastDrawTs && (now - lastDrawTs) < 31 && elapsedSec < setTotalTime) {
+              requestAnimationFrame(renderExportStep);
+              return;
+            }
+            lastDrawTs = now;
 
             if (elapsedSec >= setTotalTime) {
               setExportProgress(100);
@@ -9112,7 +9285,8 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
               if (currentSecond !== lastExportSec) {
                 lastExportSec = currentSecond;
                 const isNaturalScienceTickExport = isNaturalSciencePresetOrMode(selectedMCQPreset, setObj, activeQ);
-                if (settings.playTick || isNaturalScienceTickExport) {
+                const isVietnamGeoClockTickExport = vietnamGeoTimerStyleRef.current === 'clock' && isVietnamGeoPresetOrMode(selectedMCQPreset, setObj, activeQ);
+                if (settings.playTick || isNaturalScienceTickExport || isVietnamGeoClockTickExport) {
                   const remainingSec = Math.max(0, Math.ceil(qTiming.guessTime - timeInGuessStage));
                   audioSynth.playTickingSound(0.65, dest, remainingSec <= 3);
                 }
@@ -9329,6 +9503,30 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
             <span>16:9 YouTube</span>
           </button>
         </div>
+
+        {/* Vietnam Geo Timer Style Toggle (Thanh tiến trình mặc định | Đồng hồ đếm ngược 3s có âm thanh) */}
+        {isVietnamGeoPresetOrMode(selectedMCQPreset, activeSet) && (
+          <div className="orientation-toggle-group" style={{ marginLeft: 'auto' }}>
+            <button
+              type="button"
+              className={`orientation-btn ${vietnamGeoTimerStyle === 'bar' ? 'active' : ''}`}
+              onClick={() => setVietnamGeoTimerStyle('bar')}
+              disabled={isExporting}
+              title="Thanh tiến trình đếm ngược 3 giây (Mặc định)"
+            >
+              <span>📊 Thanh tiến trình</span>
+            </button>
+            <button
+              type="button"
+              className={`orientation-btn ${vietnamGeoTimerStyle === 'clock' ? 'active' : ''}`}
+              onClick={() => setVietnamGeoTimerStyle('clock')}
+              disabled={isExporting}
+              title="Đồng hồ đếm ngược 3 giây kèm âm thanh tích tắc"
+            >
+              <span>⏱️ Đồng hồ 3s (Có tiếng)</span>
+            </button>
+          </div>
+        )}
 
         {/* Natural Science Background GIF & Light / Dark Mode Controls */}
         {isNaturalSciencePresetOrMode(selectedMCQPreset, activeSet) && (

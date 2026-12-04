@@ -1,6 +1,6 @@
 [
   {
-    "name": "🇻🇳 Bộ 1: Danh Lam Thắng Cảnh & Kỳ Quan Thiên Nhiên",
+    "name": "🇻🇳 Bộ 1: Danh Lam Thắng Cảnh, Di Sản & Lịch Sử Việt Nam (10 câu)",
     "topic": "ĐỊA LÝ & VĂN HÓA VN",
     "fromFlag": "🇻🇳",
     "toFlag": "🇻🇳",
@@ -81,17 +81,7 @@
         "explanation": "Đáp án C: Đảo Phú Quốc thuộc tỉnh Kiên Giang là hòn đảo lớn nhất Việt Nam với bờ biển tuyệt đẹp!",
         "image": "https://images.unsplash.com/photo-1540555700478-4be289fbecef?w=1200&q=80",
         "mode": "vocab-b1-tiktok"
-      }
-    ]
-  },
-  {
-    "name": "🏛️ Bộ 2: Di Sản Văn Hóa & Di Tích Lịch Sử",
-    "topic": "ĐỊA LÝ & VĂN HÓA VN",
-    "fromFlag": "🇻🇳",
-    "toFlag": "🇻🇳",
-    "headerTitle": "CHỌN ĐÁP ÁN ĐÚNG",
-    "mode": "vocab-b1-tiktok",
-    "questions": [
+      },
       {
         "question": "Phố cổ Hội An - Di sản Văn hóa Thế giới nổi tiếng nằm ở tỉnh/thành nào?",
         "topic": "ĐỊA LÝ & VĂN HÓA VN",
@@ -170,7 +160,7 @@
     ]
   },
   {
-    "name": "🌾 Bộ 3: Văn Hóa Dân Gian, Áo Dài & Lễ Hội Truyền Thống",
+    "name": "🌾 Bộ 2: Văn Hóa Dân Gian, Địa Lý & Kỷ Lục Việt Nam (10 câu)",
     "topic": "ĐỊA LÝ & VĂN HÓA VN",
     "fromFlag": "🇻🇳",
     "toFlag": "🇻🇳",
@@ -251,17 +241,7 @@
         "explanation": "Đáp án A: Chợ nổi Miền Tây (như Cái Răng, Phong Điền) phản ánh nhịp sống sông nước đầy sống động!",
         "image": "https://images.unsplash.com/photo-1583417319070-4a69db38a482?w=1200&q=80",
         "mode": "vocab-b1-tiktok"
-      }
-    ]
-  },
-  {
-    "name": "🗺️ Bộ 4: Địa Lý Chi Tiết & Các Kỷ Lục Việt Nam",
-    "topic": "ĐỊA LÝ & VĂN HÓA VN",
-    "fromFlag": "🇻🇳",
-    "toFlag": "🇻🇳",
-    "headerTitle": "CHỌN ĐÁP ÁN ĐÚNG",
-    "mode": "vocab-b1-tiktok",
-    "questions": [
+      },
       {
         "question": "Con sông nào dài nhất chảy qua lãnh thổ Việt Nam?",
         "topic": "ĐỊA LÝ & VĂN HÓA VN",

@@ -1,4 +1,3 @@
-// Preset câu hỏi cho MCQ Video Maker
 export const MCQ_PRESETS = [
   {
     "id": "player-guess",
@@ -162,7 +161,7 @@ export const MCQ_PRESETS = [
     ],
     "sets": [
       {
-        "name": "🇻🇳 Bộ 1: Danh Lam Thắng Cảnh & Kỳ Quan Thiên Nhiên",
+        "name": "🇻🇳 Bộ 1: Danh Lam Thắng Cảnh, Di Sản & Lịch Sử Việt Nam (10 câu)",
         "topic": "ĐỊA LÝ & VĂN HÓA VN",
         "fromFlag": "🇻🇳",
         "toFlag": "🇻🇳",
@@ -243,17 +242,7 @@ export const MCQ_PRESETS = [
             "explanation": "Đáp án C: Đảo Phú Quốc thuộc tỉnh Kiên Giang là hòn đảo lớn nhất Việt Nam với bờ biển tuyệt đẹp!",
             "image": "https://images.unsplash.com/photo-1540555700478-4be289fbecef?w=1200&q=80",
             "mode": "vocab-b1-tiktok"
-          }
-        ]
-      },
-      {
-        "name": "🏛️ Bộ 2: Di Sản Văn Hóa & Di Tích Lịch Sử",
-        "topic": "ĐỊA LÝ & VĂN HÓA VN",
-        "fromFlag": "🇻🇳",
-        "toFlag": "🇻🇳",
-        "headerTitle": "CHỌN ĐÁP ÁN ĐÚNG",
-        "mode": "vocab-b1-tiktok",
-        "questions": [
+          },
           {
             "question": "Phố cổ Hội An - Di sản Văn hóa Thế giới nổi tiếng nằm ở tỉnh/thành nào?",
             "topic": "ĐỊA LÝ & VĂN HÓA VN",
@@ -332,7 +321,7 @@ export const MCQ_PRESETS = [
         ]
       },
       {
-        "name": "🌾 Bộ 3: Văn Hóa Dân Gian, Áo Dài & Lễ Hội Truyền Thống",
+        "name": "🌾 Bộ 2: Văn Hóa Dân Gian, Địa Lý & Kỷ Lục Việt Nam (10 câu)",
         "topic": "ĐỊA LÝ & VĂN HÓA VN",
         "fromFlag": "🇻🇳",
         "toFlag": "🇻🇳",
@@ -413,17 +402,7 @@ export const MCQ_PRESETS = [
             "explanation": "Đáp án A: Chợ nổi Miền Tây (như Cái Răng, Phong Điền) phản ánh nhịp sống sông nước đầy sống động!",
             "image": "https://images.unsplash.com/photo-1583417319070-4a69db38a482?w=1200&q=80",
             "mode": "vocab-b1-tiktok"
-          }
-        ]
-      },
-      {
-        "name": "🗺️ Bộ 4: Địa Lý Chi Tiết & Các Kỷ Lục Việt Nam",
-        "topic": "ĐỊA LÝ & VĂN HÓA VN",
-        "fromFlag": "🇻🇳",
-        "toFlag": "🇻🇳",
-        "headerTitle": "CHỌN ĐÁP ÁN ĐÚNG",
-        "mode": "vocab-b1-tiktok",
-        "questions": [
+          },
           {
             "question": "Con sông nào dài nhất chảy qua lãnh thổ Việt Nam?",
             "topic": "ĐỊA LÝ & VĂN HÓA VN",
@@ -7139,18 +7118,16 @@ export const MCQ_PRESETS = [
     ],
     "sets": [
       {
-        "name": "🧬 Bộ 1: Sinh Học & Thế Giới Vi Sinh Vật",
+        "name": "🧬 Bộ 1: Sinh Học, Tế Bào & Hóa Học Quanh Ta (10 câu)",
         "topic": "KHOA HỌC TỰ NHIÊN",
         "fromFlag": "🔬",
         "toFlag": "🧬",
         "headerTitle": "ĐỐ VUI KHOA HỌC TỰ NHIÊN",
         "mode": "natural-science",
-        "guessTime": 3,
         "questions": [
           {
             "id": "khtn-1",
             "question": "Bào quan nào được ví như 'nhà máy năng lượng' của tế bào nhân thực?",
-            "topic": "KHOA HỌC TỰ NHIÊN",
             "optionA": "Ty thể",
             "optionB": "Lục lạp",
             "optionC": "Ribosome",
@@ -7158,12 +7135,12 @@ export const MCQ_PRESETS = [
             "correctOption": "A",
             "explanation": "Ty thể tạo ra phần lớn phân tử ATP cung cấp năng lượng cho mọi hoạt động sống của tế bào.",
             "image": "https://images.unsplash.com/photo-1530026405186-ed1f139313f8?w=1200&q=80",
+            "topic": "KHOA HỌC TỰ NHIÊN",
             "mode": "natural-science"
           },
           {
             "id": "khtn-2",
             "question": "Quá trình cây xanh sử dụng ánh sáng để tổng hợp chất hữu cơ gọi là gì?",
-            "topic": "KHOA HỌC TỰ NHIÊN",
             "optionA": "Hô hấp tế bào",
             "optionB": "Quang hợp",
             "optionC": "Thoát hơi nước",
@@ -7171,12 +7148,12 @@ export const MCQ_PRESETS = [
             "correctOption": "B",
             "explanation": "Quang hợp diễn ra ở lục lạp, chuyển hóa khí cacbonic và nước thành đường glucose cùng khí oxy.",
             "image": "https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?w=1200&q=80",
+            "topic": "KHOA HỌC TỰ NHIÊN",
             "mode": "natural-science"
           },
           {
             "id": "khtn-3",
             "question": "Vi khuẩn khác với tế bào động vật ở đặc điểm cơ bản nào?",
-            "topic": "KHOA HỌC TỰ NHIÊN",
             "optionA": "Không có màng tế bào",
             "optionB": "Không có vật chất di truyền",
             "optionC": "Chưa có nhân hoàn chỉnh",
@@ -7184,12 +7161,12 @@ export const MCQ_PRESETS = [
             "correctOption": "C",
             "explanation": "Vi khuẩn thuộc nhóm sinh vật nhân sơ, vật chất di truyền nằm tự do trong tế bào chất chứ chưa có màng nhân bao bọc.",
             "image": "https://images.unsplash.com/photo-1576086213369-97a306d36557?w=1200&q=80",
+            "topic": "KHOA HỌC TỰ NHIÊN",
             "mode": "natural-science"
           },
           {
             "id": "khtn-4",
             "question": "Loại tế bào máu nào làm nhiệm vụ vận chuyển khí oxy đi khắp cơ thể?",
-            "topic": "KHOA HỌC TỰ NHIÊN",
             "optionA": "Bạch cầu",
             "optionB": "Tiểu cầu",
             "optionC": "Hồng cầu",
@@ -7197,12 +7174,12 @@ export const MCQ_PRESETS = [
             "correctOption": "C",
             "explanation": "Hồng cầu chứa protein hemoglobin giàu sắt, giúp liên kết và vận chuyển oxy từ phổi đến các mô.",
             "image": "https://images.unsplash.com/photo-1615461066841-6116e61058f4?w=1200&q=80",
+            "topic": "KHOA HỌC TỰ NHIÊN",
             "mode": "natural-science"
           },
           {
             "id": "khtn-5",
             "question": "Phân tử nào mang thông tin di truyền đặc trưng của hầu hết các loài sinh vật?",
-            "topic": "KHOA HỌC TỰ NHIÊN",
             "optionA": "ADN",
             "optionB": "Tinh bột",
             "optionC": "Lipid",
@@ -7210,99 +7187,12 @@ export const MCQ_PRESETS = [
             "correctOption": "A",
             "explanation": "ADN có cấu trúc xoắn kép gồm các nucleotit, lưu giữ và truyền đạt thông tin di truyền qua các thế hệ.",
             "image": "https://images.unsplash.com/photo-1532187863486-abf9dbad1b69?w=1200&q=80",
+            "topic": "KHOA HỌC TỰ NHIÊN",
             "mode": "natural-science"
-          }
-        ]
-      },
-      {
-        "name": "⚛️ Bộ 2: Vật Lý & Vũ Trụ Kỳ Thú",
-        "topic": "KHOA HỌC TỰ NHIÊN",
-        "fromFlag": "🔬",
-        "toFlag": "🪐",
-        "headerTitle": "ĐỐ VUI KHOA HỌC TỰ NHIÊN",
-        "mode": "natural-science",
-        "guessTime": 3,
-        "questions": [
+          },
           {
             "id": "khtn-6",
-            "question": "Ánh sáng truyền đi trong môi trường chân không với vận tốc xấp xỉ bao nhiêu?",
-            "topic": "KHOA HỌC TỰ NHIÊN",
-            "optionA": "300 nghìn km/giây",
-            "optionB": "30 nghìn km/giây",
-            "optionC": "300 km/giờ",
-            "optionD": "3 nghìn km/giây",
-            "correctOption": "A",
-            "explanation": "Tốc độ ánh sáng trong chân không đạt gần 300 nghìn kilomet mỗi giây, là giới hạn tốc độ nhanh nhất vũ trụ.",
-            "image": "https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=1200&q=80",
-            "mode": "natural-science"
-          },
-          {
-            "id": "khtn-7",
-            "question": "Hành tinh nào lớn nhất trong Hệ Mặt Trời của chúng ta?",
-            "topic": "KHOA HỌC TỰ NHIÊN",
-            "optionA": "Sao Thổ",
-            "optionB": "Sao Mộc",
-            "optionC": "Sao Hỏa",
-            "optionD": "Trái Đất",
-            "correctOption": "B",
-            "explanation": "Sao Mộc là hành tinh khí khổng lồ với đường kính gấp hơn 11 lần Trái Đất và nổi tiếng với Vết Đỏ Lớn.",
-            "image": "https://images.unsplash.com/photo-1614732414444-096e5f1122d5?w=1200&q=80",
-            "mode": "natural-science"
-          },
-          {
-            "id": "khtn-8",
-            "question": "Âm thanh KHÔNG thể truyền qua môi trường nào sau đây?",
-            "topic": "KHOA HỌC TỰ NHIÊN",
-            "optionA": "Chất rắn",
-            "optionB": "Chất lỏng",
-            "optionC": "Chất khí",
-            "optionD": "Chân không",
-            "correctOption": "D",
-            "explanation": "Sóng âm cần có các hạt vật chất dao động để truyền đi, vì vậy trong chân không hoàn toàn yên tĩnh.",
-            "image": "https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=1200&q=80",
-            "mode": "natural-science"
-          },
-          {
-            "id": "khtn-9",
-            "question": "Lực nào giữ cho các hành tinh chuyển động theo quỹ đạo quanh Mặt Trời?",
-            "topic": "KHOA HỌC TỰ NHIÊN",
-            "optionA": "Lực ma sát",
-            "optionB": "Lực đàn hồi",
-            "optionC": "Lực hấp dẫn",
-            "optionD": "Lực đẩy Ác-si-mét",
-            "correctOption": "C",
-            "explanation": "Lực hấp dẫn giữa khối lượng khổng lồ của Mặt Trời và các hành tinh giữ chúng ổn định trên quỹ đạo.",
-            "image": "https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?w=1200&q=80",
-            "mode": "natural-science"
-          },
-          {
-            "id": "khtn-10",
-            "question": "Hiện tượng cầu vồng xuất hiện sau cơn mưa là do nguyên lý quang học nào?",
-            "topic": "KHOA HỌC TỰ NHIÊN",
-            "optionA": "Tán sắc ánh sáng",
-            "optionB": "Nhiễu xạ điện từ",
-            "optionC": "Cộng hưởng âm",
-            "optionD": "Cảm ứng từ",
-            "correctOption": "A",
-            "explanation": "Các giọt nước mưa đóng vai trò như lăng kính làm khúc xạ và tán sắc ánh sáng Mặt Trời thành 7 màu.",
-            "image": "https://images.unsplash.com/photo-1501630834273-4b5604d2ee31?w=1200&q=80",
-            "mode": "natural-science"
-          }
-        ]
-      },
-      {
-        "name": "🧪 Bộ 3: Hóa Học & Nguyên Tố Quanh Ta",
-        "topic": "KHOA HỌC TỰ NHIÊN",
-        "fromFlag": "🔬",
-        "toFlag": "🧪",
-        "headerTitle": "ĐỐ VUI KHOA HỌC TỰ NHIÊN",
-        "mode": "natural-science",
-        "guessTime": 3,
-        "questions": [
-          {
-            "id": "khtn-11",
             "question": "Khí nào chiếm tỷ lệ lớn nhất trong bầu khí quyển Trái Đất?",
-            "topic": "KHOA HỌC TỰ NHIÊN",
             "optionA": "Oxy",
             "optionB": "Cacbonic",
             "optionC": "Nitơ",
@@ -7310,12 +7200,12 @@ export const MCQ_PRESETS = [
             "correctOption": "C",
             "explanation": "Khí Nitơ chiếm khoảng 78% thể tích khí quyển Trái Đất, còn khí Oxy chiếm khoảng 21%.",
             "image": "https://images.unsplash.com/photo-1532187643603-ba119ca4109e?w=1200&q=80",
+            "topic": "KHOA HỌC TỰ NHIÊN",
             "mode": "natural-science"
           },
           {
-            "id": "khtn-12",
+            "id": "khtn-7",
             "question": "Kim loại nào duy nhất tồn tại ở thể lỏng trong điều kiện nhiệt độ phòng?",
-            "topic": "KHOA HỌC TỰ NHIÊN",
             "optionA": "Natri",
             "optionB": "Thủy ngân",
             "optionC": "Chì",
@@ -7323,12 +7213,12 @@ export const MCQ_PRESETS = [
             "correctOption": "B",
             "explanation": "Thủy ngân có nhiệt độ nóng chảy rất thấp khoảng âm 38,8 độ C nên tồn tại dạng lỏng ở nhiệt độ thường.",
             "image": "https://images.unsplash.com/photo-1603126857599-f6e157fa2fe6?w=1200&q=80",
+            "topic": "KHOA HỌC TỰ NHIÊN",
             "mode": "natural-science"
           },
           {
-            "id": "khtn-13",
+            "id": "khtn-8",
             "question": "Kim cương và than chì đều được cấu tạo từ nguyên tố hóa học nào?",
-            "topic": "KHOA HỌC TỰ NHIÊN",
             "optionA": "Silic",
             "optionB": "Cacbon",
             "optionC": "Lưu huỳnh",
@@ -7336,12 +7226,12 @@ export const MCQ_PRESETS = [
             "correctOption": "B",
             "explanation": "Cả kim cương và than chì đều là các dạng thù hình của nguyên tố Cacbon nhưng có cấu trúc tinh thể khác nhau.",
             "image": "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=1200&q=80",
+            "topic": "KHOA HỌC TỰ NHIÊN",
             "mode": "natural-science"
           },
           {
-            "id": "khtn-14",
+            "id": "khtn-9",
             "question": "Nước tinh khiết có độ pH trung tính bằng bao nhiêu ở 25 độ C?",
-            "topic": "KHOA HỌC TỰ NHIÊN",
             "optionA": "pH = 1",
             "optionB": "pH = 5",
             "optionC": "pH = 7",
@@ -7349,12 +7239,12 @@ export const MCQ_PRESETS = [
             "correctOption": "C",
             "explanation": "Thang đo pH chạy từ 0 đến 14, trong đó mức 7 là trung tính, nhỏ hơn 7 là axit và lớn hơn 7 là bazơ.",
             "image": "https://images.unsplash.com/photo-1548839140-29a749e1cf4d?w=1200&q=80",
+            "topic": "KHOA HỌC TỰ NHIÊN",
             "mode": "natural-science"
           },
           {
-            "id": "khtn-15",
+            "id": "khtn-10",
             "question": "Nguyên tố nào nhẹ nhất và phổ biến nhất trong toàn vũ trụ?",
-            "topic": "KHOA HỌC TỰ NHIÊN",
             "optionA": "Heli",
             "optionB": "Hydro",
             "optionC": "Oxy",
@@ -7362,23 +7252,88 @@ export const MCQ_PRESETS = [
             "correctOption": "B",
             "explanation": "Hydro đứng đầu bảng tuần hoàn với 1 proton và là nhiên liệu chính cho phản ứng nhiệt hạch ở các ngôi sao.",
             "image": "https://images.unsplash.com/photo-1518152006812-edab29b069ac?w=1200&q=80",
+            "topic": "KHOA HỌC TỰ NHIÊN",
             "mode": "natural-science"
           }
-        ]
+        ],
+        "guessTime": 3
       },
       {
-        "name": "🌍 Bộ 4: Trái Đất, Sinh Thái & Cơ Thể Người",
+        "name": "⚛️ Bộ 2: Vật Lý, Vũ Trụ, Trái Đất & Cơ Thể Người (10 câu)",
         "topic": "KHOA HỌC TỰ NHIÊN",
         "fromFlag": "🔬",
-        "toFlag": "🌍",
+        "toFlag": "🪐",
         "headerTitle": "ĐỐ VUI KHOA HỌC TỰ NHIÊN",
         "mode": "natural-science",
-        "guessTime": 3,
         "questions": [
+          {
+            "id": "khtn-11",
+            "question": "Ánh sáng truyền đi trong môi trường chân không với vận tốc xấp xỉ bao nhiêu?",
+            "optionA": "300 nghìn km/giây",
+            "optionB": "30 nghìn km/giây",
+            "optionC": "300 km/giờ",
+            "optionD": "3 nghìn km/giây",
+            "correctOption": "A",
+            "explanation": "Tốc độ ánh sáng trong chân không đạt gần 300 nghìn kilomet mỗi giây, là giới hạn tốc độ nhanh nhất vũ trụ.",
+            "image": "https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=1200&q=80",
+            "topic": "KHOA HỌC TỰ NHIÊN",
+            "mode": "natural-science"
+          },
+          {
+            "id": "khtn-12",
+            "question": "Hành tinh nào lớn nhất trong Hệ Mặt Trời của chúng ta?",
+            "optionA": "Sao Thổ",
+            "optionB": "Sao Mộc",
+            "optionC": "Sao Hỏa",
+            "optionD": "Trái Đất",
+            "correctOption": "B",
+            "explanation": "Sao Mộc là hành tinh khí khổng lồ với đường kính gấp hơn 11 lần Trái Đất và nổi tiếng với Vết Đỏ Lớn.",
+            "image": "https://images.unsplash.com/photo-1614732414444-096e5f1122d5?w=1200&q=80",
+            "topic": "KHOA HỌC TỰ NHIÊN",
+            "mode": "natural-science"
+          },
+          {
+            "id": "khtn-13",
+            "question": "Âm thanh KHÔNG thể truyền qua môi trường nào sau đây?",
+            "optionA": "Chất rắn",
+            "optionB": "Chất lỏng",
+            "optionC": "Chất khí",
+            "optionD": "Chân không",
+            "correctOption": "D",
+            "explanation": "Sóng âm cần có các hạt vật chất dao động để truyền đi, vì vậy trong chân không hoàn toàn yên tĩnh.",
+            "image": "https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=1200&q=80",
+            "topic": "KHOA HỌC TỰ NHIÊN",
+            "mode": "natural-science"
+          },
+          {
+            "id": "khtn-14",
+            "question": "Lực nào giữ cho các hành tinh chuyển động theo quỹ đạo quanh Mặt Trời?",
+            "optionA": "Lực ma sát",
+            "optionB": "Lực đàn hồi",
+            "optionC": "Lực hấp dẫn",
+            "optionD": "Lực đẩy Ác-si-mét",
+            "correctOption": "C",
+            "explanation": "Lực hấp dẫn giữa khối lượng khổng lồ của Mặt Trời và các hành tinh giữ chúng ổn định trên quỹ đạo.",
+            "image": "https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?w=1200&q=80",
+            "topic": "KHOA HỌC TỰ NHIÊN",
+            "mode": "natural-science"
+          },
+          {
+            "id": "khtn-15",
+            "question": "Hiện tượng cầu vồng xuất hiện sau cơn mưa là do nguyên lý quang học nào?",
+            "optionA": "Tán sắc ánh sáng",
+            "optionB": "Nhiễu xạ điện từ",
+            "optionC": "Cộng hưởng âm",
+            "optionD": "Cảm ứng từ",
+            "correctOption": "A",
+            "explanation": "Các giọt nước mưa đóng vai trò như lăng kính làm khúc xạ và tán sắc ánh sáng Mặt Trời thành 7 màu.",
+            "image": "https://images.unsplash.com/photo-1501630834273-4b5604d2ee31?w=1200&q=80",
+            "topic": "KHOA HỌC TỰ NHIÊN",
+            "mode": "natural-science"
+          },
           {
             "id": "khtn-16",
             "question": "Cơ quan nào là bộ phận lớn nhất bên ngoài cơ thể con người?",
-            "topic": "KHOA HỌC TỰ NHIÊN",
             "optionA": "Gan",
             "optionB": "Phổi",
             "optionC": "Làn da",
@@ -7386,12 +7341,12 @@ export const MCQ_PRESETS = [
             "correctOption": "C",
             "explanation": "Làn da bao phủ toàn bộ cơ thể với diện tích trung bình gần 2 mét vuông, giúp bảo vệ và điều hòa thân nhiệt.",
             "image": "https://images.unsplash.com/photo-1559757148-5c350d0d3c56?w=1200&q=80",
+            "topic": "KHOA HỌC TỰ NHIÊN",
             "mode": "natural-science"
           },
           {
             "id": "khtn-17",
             "question": "Tầng khí quyển nào giúp ngăn chặn phần lớn tia cực tím có hại từ Mặt Trời?",
-            "topic": "KHOA HỌC TỰ NHIÊN",
             "optionA": "Tầng đối lưu",
             "optionB": "Tầng ô-zôn",
             "optionC": "Tầng nhiệt",
@@ -7399,12 +7354,12 @@ export const MCQ_PRESETS = [
             "correctOption": "B",
             "explanation": "Tầng ô-zôn nằm trong tầng bình lưu hấp thụ hầu hết bức xạ cực tím UV-B gây hại cho sinh vật trên Trái Đất.",
             "image": "https://images.unsplash.com/photo-1446776858070-70c3d5ed6758?w=1200&q=80",
+            "topic": "KHOA HỌC TỰ NHIÊN",
             "mode": "natural-science"
           },
           {
             "id": "khtn-18",
             "question": "Loài thực vật nào có khả năng cố định đạm nhờ vi khuẩn cộng sinh ở nốt sần rễ?",
-            "topic": "KHOA HỌC TỰ NHIÊN",
             "optionA": "Cây họ Đậu",
             "optionB": "Cây xương rồng",
             "optionC": "Cây thông",
@@ -7412,12 +7367,12 @@ export const MCQ_PRESETS = [
             "correctOption": "A",
             "explanation": "Vi khuẩn Rhizobium sống cộng sinh trong rễ cây họ Đậu giúp chuyển hóa nitơ tự do thành đạm nuôi cây.",
             "image": "https://images.unsplash.com/photo-1464226184884-fa280b87c399?w=1200&q=80",
+            "topic": "KHOA HỌC TỰ NHIÊN",
             "mode": "natural-science"
           },
           {
             "id": "khtn-19",
             "question": "Xương nào dài nhất và chắc khỏe nhất trong bộ xương người?",
-            "topic": "KHOA HỌC TỰ NHIÊN",
             "optionA": "Xương cánh tay",
             "optionB": "Xương đùi",
             "optionC": "Xương sườn",
@@ -7425,12 +7380,12 @@ export const MCQ_PRESETS = [
             "correctOption": "B",
             "explanation": "Xương đùi nâng đỡ toàn bộ trọng lượng phần thân trên khi đi lại và có khả năng chịu lực nén rất cao.",
             "image": "https://images.unsplash.com/photo-1530497610245-94d3c16cda28?w=1200&q=80",
+            "topic": "KHOA HỌC TỰ NHIÊN",
             "mode": "natural-science"
           },
           {
             "id": "khtn-20",
             "question": "Hiện tượng thủy triều trên Trái Đất chủ yếu do lực hấp dẫn của thiên thể nào gây ra?",
-            "topic": "KHOA HỌC TỰ NHIÊN",
             "optionA": "Sao Hỏa",
             "optionB": "Sao Kim",
             "optionC": "Mặt Trăng",
@@ -7438,9 +7393,11 @@ export const MCQ_PRESETS = [
             "correctOption": "C",
             "explanation": "Do nằm rất gần Trái Đất, lực hút của Mặt Trăng kéo nước biển dâng lên tạo ra chu kỳ thủy triều lên xuống.",
             "image": "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=1200&q=80",
+            "topic": "KHOA HỌC TỰ NHIÊN",
             "mode": "natural-science"
           }
-        ]
+        ],
+        "guessTime": 3
       }
     ]
   }

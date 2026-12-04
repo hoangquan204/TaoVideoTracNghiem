@@ -19,6 +19,8 @@ class AudioSynthesizer {
     this.ctx = null;
     this.audioCache = new Map(); // Cache TTS MP3 buffers
     this.systemVoices = [];
+    this.activePreviewSources = new Set();
+    this.previewSpeechSessionId = 0;
 
     // Tự động nạp danh sách giọng đọc từ trình duyệt khi sẵn sàng
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -454,10 +456,32 @@ class AudioSynthesizer {
     await Promise.all(tasks);
   }
 
+  // Dừng ngay lập tức toàn bộ giọng đọc đang phát ở chế độ Xem trước (không ảnh hưởng Export)
+  stopAllSpeech() {
+    this.previewSpeechSessionId++;
+    try {
+      this.activePreviewSources.forEach((src) => {
+        try { src.stop(0); } catch (e) { }
+        try { src.disconnect(); } catch (e) { }
+      });
+      this.activePreviewSources.clear();
+    } catch (e) { }
+
+    try {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+          window.speechSynthesis.cancel();
+        }
+      }
+    } catch (e) { }
+  }
+
   // 5. Phát âm giọng đọc hòa trộn trực tiếp vào AudioContext Destination (Ghi được vào Video Export)
   async playSpeech(text, voiceOrLang = 'vi-VN-HoaiMyNeural', customDest = null, options = {}) {
     try {
       this.init();
+      const isPreview = !customDest;
+      const sessionId = this.previewSpeechSessionId;
       const dest = customDest || this.ctx.destination;
       const rate = options.rate || options.speed || 1.25;
       const cacheKey = `${text}_${voiceOrLang}_${rate}`;
@@ -472,6 +496,11 @@ class AudioSynthesizer {
         }
       }
 
+      // Nếu người dùng đã bấm Tạm dừng trong lúc đang tải audio thì không phát nữa
+      if (isPreview && sessionId !== this.previewSpeechSessionId) {
+        return;
+      }
+
       if (audioBuffer) {
         const source = this.ctx.createBufferSource();
         source.buffer = audioBuffer;
@@ -481,6 +510,14 @@ class AudioSynthesizer {
 
         source.connect(gain);
         gain.connect(dest);
+
+        if (isPreview) {
+          this.activePreviewSources.add(source);
+          source.onended = () => {
+            this.activePreviewSources.delete(source);
+          };
+        }
+
         const startAt = this.ctx.currentTime + Math.max(0, options.delaySec || 0);
         source.start(startAt);
       } else {
