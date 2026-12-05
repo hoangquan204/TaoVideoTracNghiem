@@ -311,9 +311,6 @@ const getQuestionTimings = (qList, setObj, settingsObj) => {
   (qList || []).forEach((q) => {
     const readTime = getQuestionReadTime(q, setObj, settingsObj?.voiceLang, settingsObj?.voiceSpeed);
     let questionRevealTime = isCountryGuess ? 6.0 : 2.0;
-    if (isNaturalScienceTimings) {
-      questionRevealTime = getNaturalScienceRevealTime(q, setObj, settingsObj?.voiceLang, settingsObj?.voiceSpeed);
-    }
     const qTotalTime = readTime + GUESS_TIME + questionRevealTime;
     timings.push({
       readTime,
@@ -713,17 +710,6 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
         }).filter(i => !!i.question);
         const enVoice = settings.voiceLang && settings.voiceLang.startsWith('en-') ? settings.voiceLang : 'en-US-AnaNeural';
         audioSynth.preloadWordList(ansSpeechItems, enVoice, settings.voiceSpeed || 1.25);
-      }
-
-      // Dạng video Khoa học tự nhiên: preload cả đáp án + giải thích tiếng Việt (tách đoạn để không bị cắt/lỗi khi dài)
-      const isNaturalScience = isNaturalSciencePresetOrMode(selectedMCQPreset, activeSet);
-      if (isNaturalScience) {
-        const revealSpeechItems = questions
-          .flatMap(q => getNaturalScienceRevealParts(q))
-          .map(text => ({ question: text }))
-          .filter(i => !!i.question);
-        const effectiveVoice = getEffectiveVoice(settings.voiceLang, activeSet);
-        audioSynth.preloadWordList(revealSpeechItems, effectiveVoice, settings.voiceSpeed || 1.25, 12000);
       }
     }
   }, [activeSetIndex, questions, settings]);
@@ -1584,26 +1570,8 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
               });
             }
           }
-        } else if (isNaturalScienceLive) {
-          // Dạng Khoa học tự nhiên: đọc đáp án + đọc cả giải thích bằng giọng Tiếng Việt (theo từng đoạn nối tiếp)
-          if (isPlayingRef.current && activeQ) {
-            const parts = getNaturalScienceRevealParts(activeQ);
-            if (parts.length > 0) {
-              const effectiveVoice = getEffectiveVoice(settings.voiceLang, activeSet, activeQ);
-              const rate = settings.voiceSpeed || 1.25;
-              let offsetSec = 0;
-              parts.forEach((part) => {
-                TTSService.speak(part, {
-                  voice: effectiveVoice,
-                  rate,
-                  delaySec: offsetSec
-                });
-                offsetSec += getNaturalSciencePartDuration(part, effectiveVoice, rate) + 0.05;
-              });
-            }
-          }
         }
-        // TẤT CẢ các dạng còn lại: CHỈ ĐỌC CÂU HỎI, KHÔNG ĐỌC ĐÁP ÁN!
+        // TẤT CẢ các dạng còn lại (bao gồm Khoa học tự nhiên): CHỈ ĐỌC CÂU HỎI, KHÔNG ĐỌC ĐÁP ÁN!
       }
       lastStateRef.current = stage;
 
@@ -9086,16 +9054,10 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
             preloadTasks.push(audioSynth.preloadWordList(ansSpeechItems, enVoice, settings.voiceSpeed || 1.25, 6500));
           }
 
-          // Dạng Khoa học tự nhiên: preload cả đáp án + giải thích tiếng Việt (tách đoạn để câu dài luôn phát đủ) và ảnh động nền
+          // Dạng Khoa học tự nhiên: preload ảnh động nền
           const isNaturalScienceExportPreload = isNaturalSciencePresetOrMode(selectedMCQPreset, setObj);
           if (isNaturalScienceExportPreload) {
             preloadTasks.push(ensureSciGifLoaded(sciBgGifRef.current));
-            const revealSpeechItems = qList
-              .flatMap(q => getNaturalScienceRevealParts(q))
-              .map(text => ({ question: text }))
-              .filter(item => !!item.question);
-            const effectiveVoice = getEffectiveVoice(settings.voiceLang, setObj) || 'vi-VN-HoaiMyNeural';
-            preloadTasks.push(audioSynth.preloadWordList(revealSpeechItems, effectiveVoice, settings.voiceSpeed || 1.25, 8000));
           }
 
           preloadTasks.push(preloadQuestionImages(qList));
@@ -9348,25 +9310,8 @@ export default function MCQVideoPreviewCanvas({ questionSets, activeSetIndex, se
                     { rate: settings.voiceSpeed || 1.25 }
                   );
                 }
-              } else if (isNaturalScienceExport) {
-                // Dạng Khoa học tự nhiên: đọc nối tiếp đáp án + giải thích tiếng Việt vào audio track
-                const parts = getNaturalScienceRevealParts(activeQ);
-                if (parts.length > 0) {
-                  const effectiveVoice = getEffectiveVoice(settings.voiceLang, setObj, activeQ) || 'vi-VN-HoaiMyNeural';
-                  const rate = settings.voiceSpeed || 1.25;
-                  let offsetSec = 0;
-                  parts.forEach((part) => {
-                    audioSynth.playSpeech(
-                      part,
-                      effectiveVoice,
-                      dest,
-                      { rate, delaySec: offsetSec }
-                    );
-                    offsetSec += getNaturalSciencePartDuration(part, effectiveVoice, rate) + 0.05;
-                  });
-                }
               }
-              // CÁC DẠNG CÒN LẠI: CHỈ ĐỌC CÂU HỎI, KHÔNG ĐỌC ĐÁP ÁN!
+              // CÁC DẠNG CÒN LẠI (bao gồm Khoa học tự nhiên): CHỈ ĐỌC CÂU HỎI, KHÔNG ĐỌC ĐÁP ÁN!
             }
             lastExportState = stage;
 

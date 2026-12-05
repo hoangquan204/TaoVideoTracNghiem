@@ -7104,11 +7104,11 @@ export const MCQ_PRESETS = [
   {
     "id": "khoa-hoc-tu-nhien",
     "name": "🔬 Đố Vui Trắc Nghiệm Khoa Học Tự Nhiên (Nền Tế Bào Chuyển Động)",
-    "description": "Dạng Video Trắc Nghiệm Khoa Học Tự Nhiên: Khung ảnh minh họa đặt phía trên câu hỏi, nền tế bào vi sinh vật chuyển động sinh động. Giọng đọc đọc câu hỏi -> đếm ngược 3 giây -> đọc đáp án đúng và đọc cả giải thích chi tiết rồi mới chuyển câu tiếp theo.",
+    "description": "Dạng Video Trắc Nghiệm Khoa Học Tự Nhiên: Khung ảnh minh họa đặt phía trên câu hỏi, nền ảnh động sinh động. Giọng đọc chỉ đọc câu hỏi -> đếm ngược 3 giây kèm âm thanh -> công bố đáp án đúng và hiển thị giải thích.",
     "badge": "KHOA HỌC TỰ NHIÊN",
     "mode": "natural-science",
     "guessTime": 3,
-    "readAnswer": true,
+    "readAnswer": false,
     "sampleFiles": [
       {
         "name": "mau_trac_nghiem_khoa_hoc_tu_nhien.json",
